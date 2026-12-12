@@ -1,0 +1,561 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pittsburgh Holiday Planner</title>
+<style>
+:root{color-scheme:light;--ink:#193931;--muted:#53655b;--line:#d9ddd1;--pine:#174739;--paper:#f8f5eb;--gold:#f2d48c;--red:#842f38}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}main,.hero-inner{max-width:1120px;margin:auto;padding:24px}header{background:var(--pine);color:#fff8e5;border-bottom:5px solid var(--gold)}header p{margin:0 0 12px;color:#f5deb2}h1,h2,h3{font-family:Georgia,serif;line-height:1.13}h1{font-size:clamp(38px,7vw,76px);margin:8px 0 16px;max-width:810px}h2{font-size:32px;margin:12px 0}h3{font-size:22px;margin:0 0 6px}button,select,input{font:inherit;color:inherit}button,select,input{border:1px solid #aab8ac;background:#fffdf7;border-radius:8px;padding:8px 12px}button{cursor:pointer}button:hover{background:#e9efe4}button[aria-pressed=true]{background:var(--pine);color:white}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #b77317;outline-offset:2px}.share{margin-top:10px;color:var(--pine)}nav,.filters,.bar,.tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.filters{align-items:end;margin:16px 0}.filters label{display:grid;gap:3px;font-size:14px}.filters input,.filters select{max-width:100%}.muted,small{color:var(--muted)}.bar{justify-content:space-between}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.dow{text-align:center;font-size:12px;font-weight:700}.day{text-align:left;min-height:72px;padding:6px;overflow:hidden;display:grid;align-content:start}.day span{font-weight:700}.day small{font-size:11px}.day[aria-pressed=true] small{color:#fff}.day em{font-size:10px;color:var(--red);font-style:normal}.day[aria-pressed=true] em{color:var(--gold)}.result{margin-top:16px}.card,.rec,.week{background:#fffdf7;border:1px solid var(--line);border-radius:12px;padding:14px;margin:8px 0}.card a,.rec a{color:var(--pine);font-weight:650}.card p,.rec p{margin:6px 0}.tags{font-size:12px;color:var(--muted);margin:5px 0}.tags span{border:1px solid var(--line);border-radius:20px;padding:1px 7px}.star{float:right;padding:4px 8px;margin-left:6px}.rec button{margin:3px 3px 3px 0;text-align:left}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:10px}.agenda{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.agenda section{min-width:0}.badge{color:var(--red)}[hidden]{display:none!important}@media(max-width:660px){main,.hero-inner{padding:16px}.agenda{display:block}.day{min-height:53px;padding:4px}.day small{font-size:10px}.day em{display:none}.filters label{flex:1 1 42%}.filters label:first-child{flex-basis:100%}}
+.filters .toggle{display:flex;align-items:center;min-height:42px;gap:6px}.recommended{background:#f5e1a8;color:#493508;font-weight:700}.event-dates{font-size:14px;color:var(--muted)}dialog{max-width:min(560px,calc(100% - 24px));width:100%;max-height:85vh;overflow:auto;padding:20px;border:1px solid var(--line);border-radius:16px;background:#fffdf7;color:var(--ink)}dialog::backdrop{background:#132921a6}dialog a{color:var(--pine);font-weight:700}.details-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.event-facts{display:grid;gap:10px;margin:16px 0}.event-facts div{border-top:1px solid var(--line);padding:9px 0 0}.event-facts dt{font-weight:750}.event-facts dd{margin:3px 0 0}.details-actions{margin-bottom:16px}
+.cost-badge{display:inline-block;border-radius:16px;background:#efe4d0;color:#59421e;padding:1px 8px;font-size:12px;font-weight:700;margin-right:4px}.cost-badge.cost-free{background:#e1ede2;color:#174739}
+.card-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}.card-actions .cost-badge{margin:0 0 0 auto}
+.event-url{width:100%;margin:0 0 12px;font-size:16px}.link-status{margin:0 0 8px;color:var(--muted)}.link-status:empty{display:none}
+</style>
+<body><header><div class="hero-inner"><p>November 24, 2026 – January 3, 2027</p><h1>Pittsburgh Holiday Planner</h1><p>Family events around Pittsburgh and the South Hills</p><button class="share" id="share">Share planner</button> <span id="status" role="status"></span></div></header>
+<main><nav aria-label="Planner views"><button data-view="calendar">Calendar</button><button data-view="list">List</button><button data-view="plans">Suggested outings</button><button data-view="saved">Saved</button></nav>
+<div class="filters" id="filters"><label>Search<input id="search" type="search" placeholder="Santa, trains, Mt. Lebanon…"></label><label>Location<select id="area"></select></label><label>Event type<select id="type"></select></label><label>Setting<select id="setting"></select></label><label class="toggle"><input id="starred" type="checkbox"> Starred only</label><button id="reset">Clear filters</button></div>
+<div id="content"></div><dialog id="event-details" aria-labelledby="event-title"><div id="event-body"></div><form method="dialog"><button autofocus>Close details</button></form></dialog></main>
+<script id="catalog" type="text/plain">
+grinch|11/24..11/25,11/27..11/29|How the Grinch Stole Christmas!|Downtown|Show|Indoor|Benedum Center · Ticketed; check performance times.|https://trustarts.org
+walk|11/25..1/3|Holiday Lights Walking Tour|Downtown|Lights|Outdoor|5 p.m. on most evenings · Two miles; verify and book individual dates.|https://www.visitpittsburgh.com/events/holiday-lights-walking-tour/
+trolley|11/27..11/29,12/5..12/6,12/12..12/13,12/19..12/20|Santa Trolley|Washington County|Trains & rides|Mixed|Antique streetcar, Santa and model trains · Ticketed. Sensory-friendly rides Nov. 29 morning.|https://pa-trolley.org/event/santa-trolley-2026/2026-12-06/
+botanic|11/27..1/2!12/25|Winter Wonderlights|West & Airport|Lights|Outdoor|Pittsburgh Botanic Garden · Interactive lights and tunnel; check timed ticket dates.|https://pittsburghbotanicgardenlights.com/
+zoo|11/27..1/3!11/30,12/1,12/7,12/8,12/14,12/15,12/24,12/25,12/31,1/1|Zoo Lights Drive-Thru|East Pittsburgh|Lights|Drive-through|5–10 p.m. · Pittsburgh Zoo · $45 nonmember vehicle.|https://www.pittsburghzoo.org/event/zoo-lights/
+flock|11/27..1/3@013456!12/25|Jingle Bell Flock|North Side & Shore|Show|Indoor|National Aviary · 11 a.m. and 2 p.m. on operating dates.|https://www.aviary.org/national-aviary-events/seasonal-events-at-the-national-aviary/
+windows|11/28..12/20|Uptown Holiday Window Contest|South Hills|Community|Outdoor|Washington Road, Mt. Lebanon · Free storefront stroll and voting.|https://mtlebopartnership.org/events/
+sip|11/28|Uptown Sip & Stroll|South Hills|Community|Mixed|3–5 p.m. · Washington Road, Mt. Lebanon.|https://lebomag.com/2026-holiday-calendar/
+mars|11/28|Light Up Mars|North Hills & Butler|Community|Outdoor|Noon start · 5:30 p.m. tree lighting and 6 p.m. parade.|https://www.butlereagle.com/20261118/holiday-parades-and-events/
+zelie|11/28|Zelienople Light Up Night|North Hills & Butler|Community|Mixed|6 p.m. · Holiday concert, kid ornaments and caroling.|https://www.butlereagle.com/20261118/holiday-parades-and-events/
+aviary|11/28,12/5,12/12,12/19|Season’s Greetings Saturdays|North Side & Shore|Santa|Indoor|National Aviary · 10 a.m.–2 p.m. Santa on Dec. 12 and the Grinch on Dec. 19.|https://www.aviary.org/national-aviary-events/seasonal-events-at-the-national-aviary/
+polar|11/28..12/24|The Polar Express|North Side & Shore|Movie|Indoor|Kamin Science Center · Scheduled screenings; confirm showtimes.|https://kaminsciencecenter.org
+laser|11/28..1/3!12/1,12/6,12/8,12/15,12/20,12/25|Laser Holiday Magic|North Side & Shore|Show|Indoor|Kamin Science Center · Holiday laser show; check schedule.|https://kaminsciencecenter.org
+aviarybreak|11/29|Breakfast with Santa|North Side & Shore|Santa|Indoor|National Aviary · Breakfast, storytime and animal ambassador. Ticketed.|https://www.aviary.org
+choir|11/30..12/22@12345|Courthouse Holiday Music Program|Downtown|Show|Indoor|Free school choir concerts at lunchtime on scheduled dates.|https://www.alleghenycounty.us/
+mari|12/3|Meet the Mari Lwyd|South Hills|Crafts & learning|Indoor|5–6 p.m. · Mt. Lebanon Public Library · Ages 4+, register per family.|https://lebomag.com/events-calendar-december-2026/
+brite|12/3|Beverly Brite Nite|South Hills|Community|Outdoor|7–8:30 p.m. · Beverly Road, Mt. Lebanon · Santa and tree lighting.|https://lebomag.com/events-calendar-december-2026/
+miracle|12/3|Miracle on Main Street|North Hills & Butler|Community|Mixed|4 p.m. start; 7 p.m. parade · Zelienople · Carriage rides and petting zoo.|https://www.butlereagle.com/20261118/holiday-parades-and-events/
+white|12/3..12/20|White Christmas|Washington County|Show|Indoor|Canon Theatre, Canonsburg · Best for ages 6+; check performance dates.|https://www.littlelake.org/
+dormlight|12/4|Dormont Christmas Tree Lighting|South Hills|Community|Outdoor|6–8 p.m. · Hillsdale Park.|https://boro.dormont.pa.us/holiday-happenings/
+joy|12/4|Joy-Thru Fairview|South Hills|Lights|Drive-through|6–9 p.m. · Free advance car ticket; remaining tickets open to nonresidents Nov. 27 at 8 a.m.|https://southfayettepa.com/521/Joy-Thru-Fairview
+fairview|12/5..1/3|Fairview Park Holiday Lights|South Hills|Lights|Drive-through|Evening light viewing at Fairview Park, South Fayette.|https://southfayettepa.com/521/Joy-Thru-Fairview
+sewickley|12/4|Sewickley Light Up Night|West & Airport|Community|Outdoor|Carriage rides, ice sculpting, tree lighting and fireworks.|https://www.sewickleyborough.org/387/Sewickley-Light-Up-Night
+canonsburg|12/4..12/5|Canonsburg’s Old Fashioned Christmas|Washington County|Community|Mixed|Free · Train display, Santa, food trucks and a holiday market.|https://www.visitwashingtoncountypa.com/canonsburgs-old-fashioned-christmas/
+folly|12/4..12/13|A Frosted Folly|Downtown|Show|Indoor|Byham Theater · Holiday comedy; check performance dates.|https://trustarts.org
+nut|12/4..12/6,12/10..12/13,12/18..12/23,12/26..12/27|The Nutcracker|Downtown|Show|Indoor|Benedum Center · Select performances; sensory-friendly Dec. 6, family workshops Dec. 5 and 19.|https://pbt.org/performances/nutcracker/
+parade|12/5|Dormont Parade & Home for the Holidays|South Hills|Community|Outdoor|10 a.m. parade; 10:45 a.m.–2 p.m. festivities on Potomac Avenue.|https://boro.dormont.pa.us/holiday-happenings/
+uptown|12/5|Uptown Winter Market|South Hills|Market|Outdoor|Noon–5 p.m. · Washington Road · Santa, model railroad and chili showdown.|https://mtlebopartnership.org/events/uptown-winter-market/
+bethel|12/5|Bethel Park Tree Lighting & Indoor Market|South Hills|Community|Mixed|3–7 p.m. · Free · Petting zoo, gingerbread, Santa and cocoa.|https://www.visitpittsburgh.com/events/annual-tree-lighting-indoor-market/
+southfest|12/5|South Side Winter Fest|South Side|Community|Outdoor|Free neighborhood celebration with Santa and tree lighting.|https://www.visitpittsburgh.com/events-festivals/holidays/
+brunch|12/5..12/6,12/12..12/13,12/19..12/20|Brunch with Santa at the Zoo|East Pittsburgh|Santa|Indoor|Buffet, crafts and animal ambassadors. Ticketed; includes zoo admission.|https://www.pittsburghzoo.org/experiences/events/
+caring|12/6|Caring Santa|South Hills|Santa|Indoor|9–10:30 a.m. · South Hills Village · Free, sensory-friendly, reservation required.|https://www.simon.com/mall/south-hills-village
+bright|12/6|Merry & Bright Market|South Side|Market|Mixed|10 a.m.–3 p.m. · SouthSide Works · Free Santa photos, music and vendors.|https://southsideworks.com/
+rooms|12/6|Nationality Rooms Holiday Open House|East Pittsburgh|Crafts & learning|Indoor|University of Pittsburgh, Oakland · Free cultural crafts, decorated rooms and St. Nicholas.|https://www.visitpittsburgh.com/events-festivals/holidays/
+northskate|12/6|Skate into the Holidays · North Park|North Hills & Butler|Skating|Outdoor|3–7 p.m. · Free crafts; open skate ticketed.|https://www.alleghenycounty.us/Parks-and-Events/Special-Events/Skate-into-the-Holidays
+chanukah|12/6|South Hills Chanukah Celebration|South Hills|Community|Mixed|4:30 p.m. · Dormont pool and recreation center · Free; latkes and doughnuts.|https://boro.dormont.pa.us/holiday-happenings/
+menorah|12/8|Mt. Lebanon Menorah Lighting|South Hills|Community|Outdoor|6–7:30 p.m. · Clearview Common · Free music, sing-alongs and treats.|https://lebomag.com/events-calendar-december-2026/
+snow|12/9..12/14|Make It Snow!|North Side & Shore|Crafts & learning|Indoor|Kamin Science Center · Snowball towers and paper snowflakes with admission.|https://kaminsciencecenter.org
+yuletide|12/10..12/20|Yuletide! A Holiday Spectacular|Downtown|Show|Indoor|Pittsburgh Playhouse · Holiday musical numbers; check showtimes.|https://events.pointpark.edu/event/yuletide-a-holiday-spectacular
+bells|12/11..12/12|Holiday Bells, Mallets & Drums|South Hills|Show|Indoor|Mt. Lebanon High School · 7 p.m. both nights, Saturday family matinee at 1 p.m.|https://www.mtlpercussion.com/tickets
+chorale|12/11..12/12|South Hills Chorale Holiday Concert|South Hills|Show|Indoor|Christ United Church, Bethel Park · Fri. 7 p.m. or Sat. 1 p.m. · $25.|https://southhillschorale.org/
+muppet|12/11|The Muppet Christmas Carol|North Side & Shore|Movie|Indoor|Kamin Science Center · Ticketed screening.|https://kaminsciencecenter.org
+claytonnight|12/11|Clayton Holiday Evening Tour|East Pittsburgh|Crafts & learning|Indoor|The Frick · Self-paced first-floor tour; ticketed.|https://www.thefrickpittsburgh.org
+pops|12/11..12/20|Holiday Pops|Downtown|Show|Indoor|Heinz Hall · Select performances; sensory-friendly Dec. 20.|https://www.pittsburghsymphony.org/pso_home/holidays
+carol|12/11..12/23|A Musical Christmas Carol|Downtown|Show|Indoor|Byham Theater · Confluence Theater of Pittsburgh; check performance dates.|https://www.trustarts.org/production/109404/a-musical-christmas-carol
+pancake|12/12|Pancake Breakfast with Santa|South Hills|Santa|Indoor|8 a.m.–noon · Mt. Lebanon High School Center Court · Carnival games and photos.|https://lebomag.com/2026-holiday-calendar/
+cookie|12/12|Lawrenceville Cookie Tour|East Pittsburgh|Community|Mixed|Free cookies at participating shops, costumed characters and shuttle.|https://lawrencevilletogether.org/event/2026-lawrenceville-cookie-tour/
+frozen|12/12..12/13|Frozen Sing-Along|North Side & Shore|Movie|Indoor|Kamin Science Center · Ticketed family screenings.|https://kaminsciencecenter.org
+boyce|12/12|Cookies with Santa · Boyce Park|East Pittsburgh|Santa|Indoor|Free with registration. Cookies and crafts.|https://www.alleghenycounty.us/
+round|12/13|Cookies with Santa · Round Hill Park|South Hills|Santa|Indoor|Free with registration. Cookies and crafts.|https://www.alleghenycounty.us/
+southskate|12/13|Skate into the Holidays · South Park|South Hills|Skating|Outdoor|3–7 p.m. · Free cookies, crafts and tree lighting; open skate ticketed.|https://www.alleghenycounty.us/Parks-and-Events/Special-Events/Skate-into-the-Holidays
+schenley|12/13|Skate with Santa · Schenley Park|East Pittsburgh|Skating|Outdoor|Schenley Park Ice Rink · 1:30–3 p.m. Admission and rentals extra.|https://www.pittsburghpa.gov/Recreation-Events/CitiParks/Schenley-Skating-Rink/Special-Events-Theme-Nights
+gingerlab|12/16..12/22!12/20|Gingerbread Village Workshop|North Side & Shore|Crafts & learning|Indoor|Kamin Science Center · Make cardboard gingerbread houses; admission required.|https://kaminsciencecenter.org/
+fab|12/16..12/24!12/20|Fab Lab Laser-Cut Ornaments|North Side & Shore|Crafts & learning|Indoor|Kamin Science Center · Design an ornament; advance reservation.|https://kaminsciencecenter.org/
+lyrical|12/16..12/20|A Lyrical Christmas Carol|West & Airport|Show|Indoor|Gargaro Theater, West End · Pittsburgh Musical Theater young artists.|https://pittsburghmusicals.com/alcc/
+elf|12/17..12/18|Elf|North Side & Shore|Movie|Indoor|Kamin Science Center · Dec. 17 is a sing-along.|https://kaminsciencecenter.org/
+northlaser|12/17..12/23|North Park Holiday Laser Show|North Hills & Butler|Lights|Drive-through|$30 per car · Advance sales starting Nov. 30.|https://www.alleghenycounty.us/
+glass|12/19|Winter Solstice Make-It-Now|East Pittsburgh|Crafts & learning|Indoor|5–9 p.m. · Pittsburgh Glass Center · Reserve; project age limits apply.|https://www.pittsburghglasscenter.org/events/
+market|11/24..12/24!11/26|Peoples Gas Holiday Market|Downtown|Market|Outdoor|Market Square · Free to browse; holiday hours vary.|https://downtownpittsburgh.com/holidays/peoples-gas-holiday-market/
+santa|11/27..12/20@0456,12/21..12/24|Santa’s House|Downtown|Santa|Outdoor|Heinz Hall Courtyard · Check Santa’s appearance schedule.|https://downtownpittsburgh.com/holidays/
+kidsplay|11/28..12/20@06|Holiday Kidsplay & Selfie Garden|Downtown|Crafts & learning|Mixed|Downtown holiday family activities · Check program hours and location.|https://downtownpittsburgh.com/holidays/
+ginger|11/24..1/3!12/25,1/1|Gingerbread House Display|Downtown|Crafts & learning|Indoor|City-County Building lobby · Check building holiday hours.|https://www.pittsburghpa.gov/News-articles/Homepage/Plans-and-Traffic-Restrictions-Announced-for-Installation-and-Celebration-of-Pittsburgh%E2%80%99s-113th-Christmas-Tree-at-the-City-County-Building
+glow|11/24..1/3|Highmark Winter Glow|Downtown|Lights|Outdoor|Arts Landing, 803 Penn Ave · Free daily, dusk–10 p.m.|https://trustarts.org/exhibit/32784/highmark-winter-glow
+ppg|11/24..1/3|PPG Place Ice Rink|Downtown|Skating|Outdoor|Outdoor ice skating by the tree · Check holiday hours and tickets.|https://therinkatppgplace.com/ice-rink-passes/ice-skating-admission/
+phipps|11/24..1/3!11/26,12/25|Phipps Holiday Magic|East Pittsburgh|Lights|Mixed|Oakland · Indoor flowers and garden railroad, outdoor evening lights. Reserve in advance. Closes 5 p.m. Dec. 24.|https://www.phipps.conservatory.org/visit-and-explore/visit/hours-and-admission/
+kenny|11/27..12/13@056,12/18..1/3!12/24,12/25|Kennywood Holiday Lights|East Pittsburgh|Trains & rides|Outdoor|West Mifflin · Kiddieland rides, lights and a skating stunt show. Ticketed.|https://kennywood.com/discover-the-park/events-shows/holiday-lights/
+clinton|11/24..1/2|Clinton Christmas Light-Up|West & Airport|Lights|Drive-through|Clinton Park · $10 cash per car; check the organizer’s calendar.|https://christmaslightup.org/
+enchanted|11/28..12/30|Enchanted Lights|West & Airport|Lights|Outdoor|Freedom · Walk-through display, music and campfires on select nights.|https://enchantedlightspittsburgh.com/
+overly|11/27..12/30!11/30,12/1,12/2,12/3,12/7,12/8,12/9,12/10,12/14,12/15,12/16,12/24,12/25|Overly’s Country Christmas|Regional day trips|Lights|Mixed|Greensburg · Scheduled nights; verify operating dates.|https://overlys.com/
+oglebay|11/24..1/3|Oglebay Festival of Lights|Regional day trips|Lights|Drive-through|Wheeling, WV · Dusk–midnight nightly, including holidays.|https://oglebay.com/calendar/event-calendar/festival-of-lights/
+golf|11/24..1/3!12/24,12/25|Holiday Lights Mini Golf|North Hills & Butler|Lights|Outdoor|Fun Fore All · Opens 5 p.m. Closed Dec. 24–25.|https://funforeall.com/holidaylights
+lebotrain|12/3..12/31@46!12/24,12/31|Mt. Lebanon Holiday Train & Village|South Hills|Trains & rides|Indoor|Free · 794 Washington Road · Thu. 6–8 p.m., Sat. 9 a.m.–3 p.m.; confirm holiday-week hours.|https://lebomag.com/events-calendar-december-2026/
+model|11/27..12/24@056,12/26..12/31,1/2..1/3|Holiday Train Show · Gibsonia|North Hills & Butler|Trains & rides|Indoor|Western Pennsylvania Model Railroad Museum · Check show hours.|https://wpmrm.org/
+history|11/27..12/20|Santa at the Heinz History Center|Downtown|Santa|Indoor|Strip District · Visit the Kaufmann’s Santaland chair. Check Santa’s dates; kids have free museum admission.|https://www.heinzhistorycenter.org/
+clayton|11/24..1/3!12/25|Clayton Holiday Tours|East Pittsburgh|Crafts & learning|Indoor|The Frick · Historic house dressed for the holidays. Reserve a tour.|https://www.thefrickpittsburgh.org/
+trees|11/24..1/3!12/25|Carnegie Trees|East Pittsburgh|Crafts & learning|Indoor|Carnegie Museum of Art · Decorated trees in the Hall of Architecture; check museum hours.|https://carnegieart.org/art/art-around-you/hall-of-architecture/carnegie-trees/
+regtrolley|12/26..12/27|Christmas Break Trolley Rides|Washington County|Trains & rides|Mixed|Pennsylvania Trolley Museum · Regular trolley rides, 10 a.m.–4 p.m.|https://pa-trolley.org/plan-your-visit/
+zoodec|12/27|National Visit the Zoo Day|East Pittsburgh|Crafts & learning|Mixed|10:30 a.m.–3 p.m. · Pittsburgh Zoo · Check the zoo’s penguin parade schedule separately.|https://www.pittsburghzoo.org/event/national-visit-the-zoo-day/
+taylor|12/22|Feel the Love: A B.E. Taylor Christmas|Downtown|Show|Indoor|Heinz Hall · Ticketed Christmas concert.|https://trustarts.org/production/109255/feel-the-love-a-be-taylor-christmas
+zoonoon|12/31|Noon Year’s Eve at the Zoo|East Pittsburgh|New Year’s|Indoor|9:30 a.m.–1 p.m. · Noon aquarium ball drop; included with admission.|https://www.pittsburghzoo.org/experiences/events/
+disco|12/31|SouthSide Works Noon Year’s Eve|South Side|New Year’s|Indoor|10:30 a.m.–12:30 p.m. · Free Little Kids Disco, snacks and crafts.|https://southsideworks.com/event/noon-years-eve-3/
+pennnoon|12/31|Penn Hills Noon Year’s Eve Storytime|East Pittsburgh|New Year’s|Indoor|11:15 a.m.–noon · Free, geared to birth through age 5. Register.|https://pennhills.librarycalendar.com/event/noon-years-eve-storytime-21039
+ymca|12/31|Spencer YMCA Noon Year’s Eve|South Hills|New Year’s|Indoor|11:30 a.m.–12:30 p.m. · Bethel Park · Free for everyone; register by Dec. 30.|https://pittsburgh.recliquecore.com/programs/72408/events/
+first|12/31|Highmark First Night Pittsburgh|Downtown|New Year’s|Mixed|Free outdoor celebration 9 p.m.–midnight. Some indoor shows start at 7 p.m.|https://www.trustarts.org/pct_home/first-night/events
+carnegietrains|12/9..12/12|Carnegie Library Model Railroad Display|West & Airport|Trains & rides|Indoor|Free drop-in model trains, Dec. 9–12.|https://acfree.librarycalendar.com/event/model-railroad-display-carnegie-modular-railroaders-and-mod-squad-9506
+bakeryholly|12/12|Bakery Square Holly Jolly Holiday Party|East Pittsburgh|Community|Mixed|11 a.m.–2 p.m. Free family activities and holiday treats.|https://www.bakery-square.com/events/holly-jolly-holiday-party?edid=1912
+santacruise|12/12..12/13,12/19..12/20|Gateway Clipper Santa Family Fun Cruise|South Side|Santa|Mixed|Two-hour river cruise with Santa and a DJ dance party.|https://www.gatewayclipper.com/cruises/santa-fun
+washparade|12/12|Downtown Washington Christmas Parade|Washington County|Community|Outdoor|Free Main Street parade, 7–9 p.m.|https://downtownwashingtonpa.com/theeventscalendar/downtown-washington-christmas-parade/
+dragonholiday|12/17|Christmas at Dragon’s Den|South Hills|Community|Indoor|5–8 p.m. Santa, ornaments and cocoa. Ropes course optional.|https://steelvalleyaccelerator.com/event/christmas-at-dragons-den/
+americangirl|12/17|American Girl Holiday Celebration|Washington County|Crafts & learning|Indoor|6–8 p.m. Ages 7+ with an adult. Registration required.|https://events.ptlibrary.org/event/american-girl-40th-anniversary-holiday-celebration-45173
+aviarybrunch|12/13|Holiday Brunch at the National Aviary|North Side & Shore|Community|Indoor|11 a.m. Holiday brunch and an Aviary scavenger hunt.|https://www.aviary.org/national-aviary-events/seasonal-events-at-the-national-aviary/
+aviarycamp|12/28..12/30|National Aviary Winter Camp|North Side & Shore|Crafts & learning|Indoor|9 a.m.–3 p.m. Age-specific day camp, with advance registration.|https://www.aviary.org/national-aviary-events/seasonal-events-at-the-national-aviary/
+ohiotrains|12/12..12/13,12/19..12/20,12/26..12/27,1/2..1/3|Ohio Valley Lines Holiday Train Open House|West & Airport|Trains & rides|Indoor|Noon–5 p.m. Two model railroad layouts in Ambridge.|https://www.kidsburgh.org/ec/ohio-valley-lines-model-railroad-holiday-open-house/2026-12-20/
+rostraversanta|12/19|Skate with Santa · Rostraver|Regional day trips|Skating|Indoor|11 a.m.–12:30 p.m. Ice skating and Santa photos.|https://www.cfsbankeventcenter.com/special-events
+uglyskate|12/18|Ugly Sweater Skate · Rostraver|Regional day trips|Skating|Indoor|7:30–9:50 p.m. Holiday public skate.|https://www.cfsbankeventcenter.com/special-events
+runsantapark|12/13|Run Santa Run · South Park|South Hills|Community|Outdoor|Morning 5K, Jolly Mile and kids’ Great Elf Rescue Race.|https://runscore.runsignup.com/Race/Events/PA/SouthParkTownship/RunSantaRun5KSouthPark
+midlandnut|12/11..12/13,12/18..12/20|Lincoln Park’s The Nutcracker|West & Airport|Show|Indoor|MainStage ballet in Midland. Friday–Saturday evenings and Sunday matinees.|https://www.lincolnparkarts.org/events
+midlandstory|12/10..12/13,12/17..12/20|A Christmas Story · Lincoln Park|West & Airport|Show|Indoor|Stage version of the holiday movie in Midland.|https://www.lincolnparkarts.org/events
+creche|12/9..1/3|Pittsburgh Crèche|Downtown|Community|Outdoor|Free outdoor nativity display at the U.S. Steel Tower plaza.|https://diopitt.org/creche
+brickornament|12/10|Trolley Museum Brick Club · Holly Jolly Ornaments|Washington County|Crafts & learning|Indoor|10:30 a.m.–noon. Holiday building activity for ages 6–14.|https://pa-trolley.org/event/brick-club-2-5/
+pennprops|12/31|Penn Hills Noon Countdown · Party Props|East Pittsburgh|New Year’s|Indoor|11:15 a.m.–noon. Countdown activity for ages 6–11.|https://pennhills.librarycalendar.com/events/day/2026/12/31
+wonderfulindiana|12/12,12/19|It’s a Wonderful Life Festival|Regional day trips|Community|Mixed|Saturday holiday festival in Jimmy Stewart’s hometown.|https://www.visitindianacountypa.org/indiana-county-events/iawl/
+lawrencesanta|12/19|Lunch with Santa · Lawrence Hall|East Pittsburgh|Santa|Indoor|11 a.m.–1 p.m. or 2–4 p.m. Lunch, Santa photos and crafts.|https://www.eventbrite.com/e/lunch-with-santa-tickets-2004489780894
+</script>
+<script id="expanded-catalog" type="text/plain">
+grinch|Benedum Center, 237 7th St., Pittsburgh|Reserved seats; prices depend on performance and seat|85 minutes without intermission. Max narrates the story, with songs including “You’re a Mean One, Mr. Grinch.”|https://pittsburgh.broadway.com/shows/dr-seuss-how-the-grinch-stole-christmas-the-musical/
+walk|Meet at the David L. Lawrence Convention Center, 1049 Penn Ave.|Adults $29; ages 6–13 $16. Book a date online.|About two hours and two miles on foot. The tour passes the city gingerbread display and crèche and finishes at Market Square.|https://www.visitpittsburgh.com/events/holiday-lights-walking-tour/
+trolley|Pennsylvania Trolley Museum, Washington|Choose a trolley departure when booking. See the museum’s event page for current fares and remaining seats.|Santa talks with families aboard the antique streetcar. Leave extra time for the model trains, museum exhibits, cookies and hot chocolate. Sensory-friendly departures are listed Nov. 29 in the morning.|https://pa-trolley.org/event/santa-trolley-2026/2026-12-06/
+botanic|Pittsburgh Botanic Garden. Main shuttle parking at Settlers Cabin Park Wave Pool, 600 Ridge Rd., Robinson.|Timed tickets. On-site parking requires a prepaid pass. The organizer allows free time-slot transfers.|Outdoor trail with interactive lights, an illuminated tunnel and seasonal snacks. Allow extra time for the shuttle and check its stroller guidance.|https://pittsburghbotanicgardenlights.com/
+zoo|Pittsburgh Zoo & Aquarium, 7370 Baker St., Highland Park|$40 member vehicle, $45 nonmember vehicle, $65 flex ticket. Book online.|5–10 p.m. on operating nights. The route includes illuminated animals and Pittsburgh scenes. Seasonal snacks are available at the entrance plaza.|https://www.pittsburghzoo.org/event/zoo-lights/
+flock|National Aviary, North Side|11 a.m. and 2 p.m. daily except Tuesdays and Christmas. Show ticket is separate from Aviary admission.|The indoor show pairs animal appearances with holiday-themed songs. Check the showtime before buying general admission.|https://www.aviary.org/national-aviary-events/seasonal-events-at-the-national-aviary/
+windows|Uptown Mt. Lebanon along Washington Road|Free self-guided walk. Vote online for your favorite decorated storefront.|Make it a short daylight stroll or pair it with the Dec. 5 Winter Market.|https://mtlebopartnership.org/events/
+sip|Participating shops on Washington Road, Mt. Lebanon|Nov. 28, 3–5 p.m. Shops offer complimentary sips and seasonal specials.|This is a walk between participating businesses. Combine it with the holiday window displays if the kids want something to look for along the way.|https://lebomag.com/2026-holiday-calendar/
+mars|Downtown Mars, around Grand Avenue and School Street|Festivities start at noon; tree lighting 5:30 p.m.; parade 6 p.m.|The afternoon has a holiday market, carriage rides and photos with Santa and Mrs. Claus. Come earlier for those activities or arrive before the parade for a spot along the route.|https://www.butlereagle.com/20261118/holiday-parades-and-events/
+zelie|Harmony Lodge, 330 E. Beaver St., Zelienople|Nov. 28 from 6 p.m.|The evening starts with a holiday concert and children’s ornament decorating, followed by outdoor caroling by the Christmas box display.|https://www.butlereagle.com/20261118/holiday-parades-and-events/
+aviary|National Aviary, North Side|10 a.m.–2 p.m. Included with general admission.|Take photos with Santa on Dec. 12 or the Grinch on Dec. 19, and visit the bird habitats and seasonal activities.|https://www.aviary.org/national-aviary-events/seasonal-events-at-the-national-aviary/
+polar|Rangos Giant Cinema at Kamin Science Center, North Shore|$12 screening ticket. Select dates only, so choose a screening before heading out.|Rated G and shown in 3D. A child takes a train to the North Pole on Christmas Eve. Consider the giant screen and 3D glasses when picking seats for young kids.|https://kaminsciencecenter.org/holiday
+laser|Buhl Planetarium at Kamin Science Center, North Shore|$7 show ticket. Confirm the planetarium schedule for your visit.|An indoor laser show set to seasonal songs. The room will be dark and the show uses bright effects.|https://kaminsciencecenter.org/holiday
+aviarybreak|National Aviary, North Side|Published pricing $40 per person and $8 ages 2 and younger, including Aviary admission.|Kids can deliver a letter to Santa, hear a story, take a photo with Santa and an animal ambassador, and look for clues on a scavenger hunt.|https://www.aviary.org/
+choir|Allegheny County Courthouse, Downtown|Free lunchtime concerts on scheduled weekdays.|School choirs perform on a rotating schedule. Use the county schedule to choose a choir or pair with a daytime visit to the city gingerbread display.|https://www.alleghenycounty.us/
+mari|Mt. Lebanon Public Library, Meeting Room A|Dec. 3, 5–6 p.m. Register once per family. Ages 4 and up.|Hear a winter story, meet a decorated Welsh Mari Lwyd figure and make a miniature version to bring home.|https://lebomag.com/events-calendar-december-2026/
+brite|Beverly Road business district, Mt. Lebanon|Dec. 3, 7–8:30 p.m.|Santa, a tree lighting and extended shop hours. A quick neighborhood outing if you want to avoid a longer evening drive.|https://lebomag.com/events-calendar-december-2026/
+miracle|Downtown Zelienople|Dec. 3 from 4 p.m.; parade at 7 p.m.|Cookie decorating, carriage rides, a petting zoo, a balloon artist and music are listed. Choose the afternoon activities if the parade runs too late for your family.|https://www.butlereagle.com/20261118/holiday-parades-and-events/
+white|Canon Theatre, downtown Canonsburg|Published prices $30–$32 adults and $20–$22 children. Best for ages 6 and up.|A stage adaptation of the holiday film with songs by Irving Berlin. Select a performance on the theater’s booking calendar.|https://www.littlelake.org/
+dormlight|Hillsdale Park, Dormont|Dec. 4, 6–8 p.m.|Outdoor neighborhood tree lighting. The fire department parade is a separate event the following morning.|https://boro.dormont.pa.us/holiday-happenings/
+joy|Fairview Park, South Fayette. Enter via Greenwood Drive and exit via Mayview Road.|Dec. 4, 6–9 p.m. One free timed ticket per car. Remaining tickets open to nonresidents Nov. 27 at 8 a.m.|Drive past lights, holiday characters, performers and Santa. The township asks for one new, unwrapped toy donation.|https://southfayettepa.com/521/Joy-Thru-Fairview
+fairview|Fairview Park, South Fayette|Evening viewing Dec. 5 through Jan. 3. Township gives no exact nightly hours on its event page.|The illuminated displays stay up after the Dec. 4 kickoff. This is a short local drive when you only have time for lights.|https://southfayettepa.com/521/Joy-Thru-Fairview
+sewickley|Sewickley business district|Dec. 4. See borough program for activity and fireworks times.|Tree lighting, carriage rides, ice carving, live music, kids’ activities and a fireworks finale. Plan around the fireworks if anyone prefers to leave before the noise.|https://www.sewickleyborough.org/387/Sewickley-Light-Up-Night
+canonsburg|Downtown Canonsburg|Free entry Dec. 4–5. Food and vendor purchases extra.|See the model trains, meet Santa and Mrs. Claus, and browse the craft market. Use the festival’s schedule to plan around the tree lighting and Santa hours.|https://www.visitwashingtoncountypa.com/canonsburgs-old-fashioned-christmas/
+folly|Byham Theater, Downtown|Published tickets $15–$22. Select showtimes.|A holiday comedy about a theater troupe trying to save opening night after its cast and director vanish.|https://www.kidsburgh.org/make-your-days-merry-and-bright-with-70-holiday-events-for-families-in-pittsburgh/
+nut|Benedum Center, 237 7th St., Pittsburgh|Ticketed reserved seats. Family workshops Dec. 5 and 19 require separate registration.|The final season of Terrence S. Orr’s production. Follow Marie and the Nutcracker Prince from the Christmas party into the Land of Enchantment. Dec. 6 at 4:30 p.m. is sensory-friendly.|https://pbt.org/performances/nutcracker/
+parade|West Liberty Avenue to Potomac Avenue, Dormont|Dec. 5 parade at 10 a.m.; Potomac Avenue festivities 10:45 a.m.–2 p.m.|Watch the fire department parade first. The Uptown Winter Market opens at noon if you want a second stop nearby.|https://boro.dormont.pa.us/holiday-happenings/
+uptown|Washington Road, Uptown Mt. Lebanon|Dec. 5, noon–5 p.m. Browse the outdoor market; food and shopping are sold by vendors.|Santa visits, a model railroad, festive music and the 911 Chili Showdown give the kids things to do between vendor stops.|https://mtlebopartnership.org/events/uptown-winter-market/
+bethel|Bethel Park Community Center, 5151 Park Ave.|Free, Dec. 5, 3–7 p.m.|Inside, see the gingerbread contest, make reindeer food, and get cocoa and cookies. The event also lists a petting zoo outside and a Santa-led tree lighting.|https://www.visitpittsburgh.com/events/annual-tree-lighting-indoor-market/
+southfest|South Side, Pittsburgh|Free on Dec. 5. Use the event listing for the latest timing.|Outdoor winter activities, neighborhood artists and vendors, food trucks and Santa lighting the holiday tree. This is distinct from the Dec. 6 market at SouthSide Works.|https://www.visitpittsburgh.com/events-festivals/holidays/
+brunch|Pittsburgh Zoo Education Complex, Lecture Hall|Members $40; nonmembers $45; under 24 months $10. Includes zoo admission.|Buffet, crafts, animal ambassadors, letters to the North Pole, and pictures with Santa and Mrs. Claus. Dec. 5–6 were listed as sold out when checked; check live availability for other sessions.|https://www.pittsburghzoo.org/event/brunch-with-santa/
+caring|South Hills Village|Dec. 6, 9–10:30 a.m. Free reservation required.|A private, sensory-friendly Santa visit for children with special needs and their families. Reserve a slot before going.|https://www.simon.com/mall/south-hills-village
+bright|SouthSide Works|Free, Dec. 6, 10 a.m.–3 p.m.|Live music, carolers and more than 50 vendors. Santa offers free printed and digital photos. Pet photos are also welcome.|https://southsideworks.com/
+rooms|Cathedral of Learning, University of Pittsburgh, Oakland|Free on Dec. 6. Food and gifts are available to buy.|Visit themed rooms dressed for the holidays, see cultural demonstrations, make traditional crafts and look for St. Nicholas.|https://www.visitpittsburgh.com/events-festivals/holidays/
+northskate|North Park Ice Rink, 1200 Pearce Mill Rd., Wexford|Dec. 6, 3–7 p.m. Activities free; open skate requires a ticket.|Skate with Santa or come for cookie decorating, crafts and the tree lighting. Weather can affect operations.|https://www.alleghenycounty.us/Parks-and-Events/Special-Events/Skate-into-the-Holidays
+chanukah|Dormont pool parking lot and recreation center|Free, Dec. 6 at 4:30 p.m. Open to all.|The community celebration lists entertainment, latkes, doughnuts and warm drinks. The separate Mt. Lebanon lighting is Dec. 8.|https://boro.dormont.pa.us/holiday-happenings/
+menorah|Clearview Common, Mt. Lebanon|Free, Dec. 8, 6–7:30 p.m.|Songs, live music and traditional treats. The event accepts gently used winter gear and new warm socks for South Hills families.|https://lebomag.com/2026-holiday-calendar/
+snow|Kamin Science Center, North Shore|Included with general admission, Dec. 9–14 during scheduled workshop hours.|Build a freestanding tower that can hold an indoor snowball and design a paper snowflake.|https://kaminsciencecenter.org/holiday
+yuletide|Pittsburgh Playhouse, Downtown|Published tickets $25. Choose a performance between Dec. 10 and 20.|Holiday scenes and musical numbers inspired by the Radio City Christmas Spectacular.|https://events.pointpark.edu/event/yuletide-a-holiday-spectacular
+bells|Mt. Lebanon High School|Dec. 11–12 at 7 p.m.; Saturday family matinee at 1 p.m. Adults $15, children and students $10.|The high school percussion program performs seasonal music. The Saturday matinee is the daytime choice for younger kids.|https://www.mtlpercussion.com/tickets
+chorale|Christ United Church, 44 Highland Rd., Bethel Park|Dec. 11 at 7 p.m. or Dec. 12 at 1 p.m. $25.|The South Hills Chorale performs “Once Upon a Christmas,” a concert built around seasonal stories and songs.|https://southhillschorale.org/
+muppet|Rangos Giant Cinema, Kamin Science Center|Published $12 screening ticket on Dec. 11.|The Muppets tell Dickens’ Christmas story with Michael Caine as Scrooge. Check the Rangos listing for the exact screening time.|https://kaminsciencecenter.org/holiday
+claytonnight|Clayton, The Frick Pittsburgh|Dec. 11. Published $15 adults, $10 ages 3–17.|See Clayton’s holiday decorations after dark at your own pace on the first floor. The event also lists seasonal snacks and drinks.|https://www.thefrickpittsburgh.org/
+pops|Heinz Hall, Downtown|Tickets published from $35. Dec. 20 sensory-friendly tickets published at $15.|The Pittsburgh Symphony and Mendelssohn Choir perform holiday music with guest vocalist Blaine Alden Krauss. Check the ticket page for matinees and sensory-friendly details.|https://www.pittsburghsymphony.org/pso_home/holidays
+carol|Byham Theater, Downtown|Published tickets from $30. Choose a performance on the official ticket page.|Dickens’ story of Scrooge with live music and theatrical effects. Check the theater’s age and ticket policy before booking for young children.|https://www.trustarts.org/production/109404/a-musical-christmas-carol
+pancake|Mt. Lebanon High School Center Court|Dec. 12, 8 a.m.–noon. Check the organizer for breakfast pricing.|Pancakes, photos with Santa, carnival games and vendors. The morning window gives you time to pair it with the afternoon cookie tour.|https://lebomag.com/2026-holiday-calendar/
+cookie|Participating businesses in Lawrenceville|Dec. 12. Cookies and shuttle are free at participating stops.|Pick a short stretch of shops or use the shuttle. Look for costumed characters and free gift wrapping; the organizer’s route helps plan stops.|https://lawrencevilletogether.org/event/2026-lawrenceville-cookie-tour/
+frozen|Rangos Giant Cinema, Kamin Science Center|Published $12 ticket. Screenings Dec. 12–13.|A sing-along screening of the animated film. Check the Rangos schedule for your preferred start time.|https://kaminsciencecenter.org/holiday
+boyce|Four Seasons Lodge, Boyce Park, 901 Centerview Rd., Plum|Free advance registration. Dec. 12, noon–1 p.m. or 1–2 p.m.|Family crafts, Santa visits, cookies and refreshments indoors.|https://www.alleghenycounty.us/Parks-and-Events/Special-Events/Cookies-with-Santa
+round|Round Hill Park Visitors Center, 651 Round Hill Rd., Elizabeth Township|Free advance registration. Dec. 13, noon–1 p.m. or 1–2 p.m.|Santa, holiday crafts, cookies and refreshments. This is the Sunday county session.|https://www.alleghenycounty.us/Parks-and-Events/Special-Events/Cookies-with-Santa
+southskate|South Park Ice Rink, 300 Corrigan Dr., Bethel Park|Dec. 13, 3–7 p.m. Activities free; open skate ticketed.|Santa, cookie decorating, crafts, tree lighting and the county’s listed police-horse and vehicle displays. Weather permitting.|https://www.alleghenycounty.us/Parks-and-Events/Special-Events/Skate-into-the-Holidays
+schenley|Schenley Park Ice Rink, Pittsburgh|Published $6 adult, $5 senior or veteran, $3 ages 17 and under, plus $3 skate rentals.|Skate to music with Santa on Dec. 13, 1:30–3 p.m. Check rink updates before leaving.|https://www.pittsburghpa.gov/Recreation-Events/CitiParks/Schenley-Skating-Rink/Special-Events-Theme-Nights
+gingerlab|Kamin Science Center, North Shore|Included with admission during scheduled workshop hours.|Build and decorate a cardboard gingerbread house for a shared display, then make a holiday greeting card to take home.|https://kaminsciencecenter.org/holiday
+fab|Fab Lab, Kamin Science Center|Published $15 reservation. Check session dates and age rules.|Use design software to create a laser-cut ornament to take home. This activity works best for a child who wants to spend time designing a project.|https://kaminsciencecenter.org/holiday
+lyrical|Gargaro Theater, West End|Published tickets from $22 for Dec. 16–20 performances.|Pittsburgh Musical Theater’s young performers stage their musical adaptation of the Dickens holiday story.|https://pittsburghmusicals.com/alcc/
+elf|Rangos Giant Cinema at Kamin Science Center|Published $12 screening ticket for Dec. 17 or 18.|Buddy travels to New York to find his father. The Dec. 17 screening is a sing-along.|https://kaminsciencecenter.org/holiday
+northlaser|North Park Pool parking lot, Hemlock Drive, Allison Park|$30 per vehicle. Sales open Nov. 30. Shows at 6:30, 8 and 9:30 p.m. Dec. 17–23.|About 40 minutes of lasers synchronized to music. Listen on FM 87.9 and allow 30–45 minutes for arrival. Weather permitting.|https://www.alleghenycounty.us/Parks-and-Events/Special-Events/Holiday-Laser-Show/Holiday-Laser-Shows
+glass|Pittsburgh Glass Center, East End|Dec. 19, 5–9 p.m. Reserve a project; published $35–$55, with age rules by activity.|See hot-glass demonstrations and choose from projects such as candleholders or etched and fused suncatchers.|https://www.pittsburghglasscenter.org/events/
+market|Market Square, Downtown|Free to browse. Mon.–Thu. 11 a.m.–8 p.m.; Fri.–Sat. 11 a.m.–9:30 p.m.; Sun. 11 a.m.–6 p.m. See organizer for final-week hours.|Browse gift and food stalls. Pair it with Santa’s House a few blocks away or the free Arts Landing lights at dusk.|https://downtownpittsburgh.com/holidays/peoples-gas-holiday-market/
+santa|Heinz Hall Courtyard, Downtown|Santa visit with printed photo for a suggested $10 food-bank donation.|Families can request a Black or White Santa. The outdoor courtyard also has photo backdrops with PBS characters.|https://downtownpittsburgh.com/holidays/santas-house/
+kidsplay|Downtown Pittsburgh. Selfie Garden at Heinz Hall Courtyard.|Free. Check the organizer’s program for each day’s activities and hours.|Look for Daniel Tiger, Donkey Hodie and other PBS favorites in the courtyard. Kidsplay activities and the selfie garden may have different hours.|https://downtownpittsburgh.com/holidays/
+ginger|City-County Building Grand Lobby, Grant Street, Downtown|Free. Check building access, especially weekends and holidays.|Look for handmade gingerbread houses created by local residents and groups. This is an indoor stop that pairs with a walk around Downtown.|https://www.pittsburghpa.gov/News-articles/Homepage/Plans-and-Traffic-Restrictions-Announced-for-Installation-and-Celebration-of-Pittsburgh%E2%80%99s-113th-Christmas-Tree-at-the-City-County-Building
+glow|Arts Landing, 803 Penn Ave., Downtown|Free daily from dusk to 10 p.m. Concessions Wed.–Sun., 4–9 p.m., closed holidays.|Walk through large light installations and colorful fiber optics. This is outdoors and easy to pair with the Market Square holiday market.|https://trustarts.org/exhibit/32784/highmark-winter-glow
+ppg|PPG Place Plaza, Downtown|Session admission and skate rental. Check the rink’s booking page for rates and holiday hours.|Outdoor ice skating around the tree. Plan a short session for first-time skaters or watch from the plaza.|https://therinkatppgplace.com/ice-rink-passes/ice-skating-admission/
+phipps|Phipps Conservatory, 1 Schenley Dr., Oakland|Advance reservation for everyone. Adults $22.95–$28.95, ages 2–18 $13.95–$15.95, under 2 free. Premium rates Dec. 26–31.|Botanical Brilliance flower displays, fairy-and-gnome railroad indoors and glowing installations outdoors after dark. Normally 9:30 a.m.–10 p.m. with exceptions. Closes 5 p.m. Dec. 24; closed Dec. 25 and Thanksgiving.|https://www.phipps.conservatory.org/visit-and-explore/visit/hours-and-admission/
+kenny|Kennywood, West Mifflin|Ticketed. Check the date-specific park calendar for hours and available rides.|Millions of lights, holiday tree lighting, kids’ rides, model trains and an ice stunt show. Weekends through Dec. 13, then daily Dec. 18–Jan. 3 except Dec. 24–25.|https://kennywood.com/discover-the-park/events-shows/holiday-lights/
+clinton|Clinton Park, 600 Clinton Park Dr., Clinton|$10 cash per vehicle. 5–10 p.m. nightly through Jan. 2.|One-mile wooded drive-through. A straightforward option for staying warm in the car.|https://christmaslightup.org/
+enchanted|282 Rochester Rd., Freedom|Timed entries from 5:30 p.m. Select nights. Check live ticket prices and opening dates.|Outdoor walk with music, campfires, funnel cake and other seasonal snacks. The organizer asks guests to enter within 15 minutes of the reserved time.|https://enchantedlightspittsburgh.com/
+overly|116 Blue Ribbon Lane, Greensburg|$25 per family carload of up to eight for the drive-through and village. Weather permitting.|Drive through the lights, then explore the walk-through Christmas village. Typical closing is 9 or 10 p.m. depending on the date. The operator recommends arriving at least an hour before closing.|https://overlys.com/operating-schedule/
+oglebay|Oglebay Park Resort, Wheeling, West Virginia|Dusk to midnight nightly, including holidays. Check the drive-through page for current donation or pass details.|Drive through the displays or check separate hours for Santa’s Village and other attractions. The resort suggests 5–6 p.m. and Monday through Wednesday for shorter waits.|https://oglebay.com/calendar/event-calendar/festival-of-lights/
+golf|Fun Fore All Family Fun Park, Cranberry Township|5–9 p.m. Sunday–Thursday and 5–10 p.m. Friday–Saturday, weather permitting. Closed Christmas Eve and Christmas Day.|Play through illuminated mini-golf holes. A better fit for kids who want an activity instead of a light-display stroll.|https://funforeall.com/holidaylights
+lebotrain|Historical Society of Mount Lebanon, 794 Washington Rd.|Free. Thursdays 6–8 p.m. and Saturdays 9 a.m.–3 p.m. in December, except holidays.|See model trains and trolleys, a Victorian winter village and a miniature town inspired by A Christmas Story.|https://lebomag.com/events-calendar-december-2026/
+model|Western Pennsylvania Model Railroad Museum, Gibsonia|Published donation $12 adults and $6 under 12. Fridays 6–9 p.m.; weekends and Dec. 26–31, 11 a.m.–5 p.m. Nov. 27 opens at 11 a.m.|See a large HO-scale recreation of the railroad route from Pittsburgh to Cumberland as it looked in 1952. Closed Christmas and New Year’s Day.|https://wpmrm.org/
+history|Heinz History Center, Strip District|Kids 17 and younger have free museum admission. Check museum admission and Santa’s appearance calendar.|Santa sits in a replica of the old Kaufmann’s Santaland chair. The museum is an indoor outing even if you only stay for part of a visit.|https://www.heinzhistorycenter.org/
+clayton|Clayton at The Frick Pittsburgh, Point Breeze|Book a historic house tour. Check the organizer for available tour times and fees.|Period holiday decorations show how Pittsburgh’s Frick household celebrated. The Dec. 11 evening tour is a separate event.|https://www.thefrickpittsburgh.org/
+trees|Hall of Architecture, Carnegie Museum of Art, Oakland|Included with museum admission. Check museum hours around the holidays.|Five large decorated firs take inspiration from works acquired from past Carnegie Internationals. A short indoor stop that can be combined with the museum galleries.|https://carnegieart.org/art/art-around-you/hall-of-architecture/carnegie-trees/
+regtrolley|Pennsylvania Trolley Museum near Washington|Dec. 26–27, 10 a.m.–4 p.m. $20 adults, $15 ages 3–17, free under 3. Buy at arrival.|Take the four-mile round trip, explore the display building and try the interactive exhibits. Regular departures typically leave at :15 and :45 past the hour.|https://pa-trolley.org/plan-your-visit/
+zoodec|Pittsburgh Zoo & Aquarium, Highland Park|Dec. 27, 10:30 a.m.–3 p.m. Check the zoo’s event page for admission and activity details.|Use the zoo’s schedule to see which special programs and animal activities line up with your visit. Penguins on Parade has its own schedule.|https://www.pittsburghzoo.org/event/national-visit-the-zoo-day/
+taylor|Heinz Hall, Downtown|Dec. 22 at 7 p.m. Check the official ticket page for seat availability and pricing.|A concert celebrating the long-running B.E. Taylor Christmas music tradition.|https://trustarts.org/production/109255/feel-the-love-a-be-taylor-christmas
+zoonoon|Pittsburgh Zoo & Aquarium, Highland Park|Dec. 31, 9:30 a.m.–1 p.m. Included with regular admission.|See animals receive enrichment, make a craft and join the noon ball drop in the aquarium. Arrive before noon if the countdown is the main draw.|https://www.pittsburghzoo.org/experiences/events/
+disco|SouthSide Works, Pittsburgh|Dec. 31, 10:30 a.m.–12:30 p.m. Free.|Little Kids Disco, snacks and crafts give kids a daytime countdown and space to dance.|https://southsideworks.com/event/noon-years-eve-3/
+pennnoon|Penn Hills Library, 1037 Stotler Rd.|Dec. 31, 11:15 a.m.–noon. Free with registration. Geared to birth through age 5.|Storytime and a balloon drop, with music, dancing and bubbly drinks to follow.|https://pennhills.librarycalendar.com/event/noon-years-eve-storytime-21039
+ymca|Spencer Family YMCA, Bethel Park|Dec. 31, 11:30 a.m.–12:30 p.m. Free for members and nonmembers; register by Dec. 30.|Dance and do family activities, then count down to the noon balloon drop. The organizer lists it as suitable for all ages.|https://pittsburgh.recliquecore.com/programs/72408/events/
+first|Cultural District, Downtown|Dec. 31, 9 p.m.–midnight outdoors. Some Cultural District indoor events start at 7 p.m. Check the program for separately ticketed shows.|Start at Arts Landing with Winter Glow and live entertainment. The River of Light Processional heads to Stanwix Street for the midnight ball rise and fireworks.|https://www.trustarts.org/pct_home/first-night/events
+carnegietrains|Andrew Carnegie Free Library & Music Hall, 300 Beechwood Ave., Carnegie|Dec. 9–10, 3–6:30 p.m.; Dec. 11, 2:30–4:30 p.m.; Dec. 12, 10:30 a.m.–4 p.m. No registration.|Two clubs join their track sections into a large display with tunnels, miniature buildings and mountain scenery.|https://acfree.librarycalendar.com/event/model-railroad-display-carnegie-modular-railroaders-and-mod-squad-9506
+bakeryholly|Bakery Square, Pittsburgh|Free, 11 a.m.–2 p.m. The organizer lists three hours of free garage parking with vehicle registration.|Make crafts and reindeer food, write letters to Santa, and visit the bounce house and holiday treat station.|https://www.bakery-square.com/events/holly-jolly-holiday-party?edid=1912
+santacruise|Gateway Clipper dock, 350 W. Station Square Dr., Pittsburgh|Dec. 12, 13 and 19 at 10:30 a.m. or 1:30 p.m.; Dec. 20 at 1:30 p.m. Boarding starts 45 minutes before sailing. Reserve online.|Meet Santa and his friends, join the dance party and get a treat from Santa. Food and boarding photos are sold separately.|https://www.gatewayclipper.com/cruises/santa-fun
+washparade|Main Street, Washington, PA|Saturday, Dec. 12, 7–9 p.m.|Watch lighted floats and local groups on Main Street. The downtown organizer confirms Saturday evening.|https://downtownwashingtonpa.com/theeventscalendar/downtown-washington-christmas-parade/
+dragonholiday|Dragon’s Den, 1008 Amity St., Homestead|Thursday, Dec. 17, 5–8 p.m. Reserve separately for the ropes course and check eligibility first.|Meet Santa, make an ornament, and have cookies and cocoa. Kids who meet the course requirements can try the indoor ropes course.|https://steelvalleyaccelerator.com/event/christmas-at-dragons-den/
+americangirl|Peters Township Public Library, McMurray|Dec. 17, 6–8 p.m. Register through the library. Children ages 7 and up attend with an accompanying adult.|American Girl trivia, crafts, snacks and a screening of Samantha: An American Girl Holiday.|https://events.ptlibrary.org/event/american-girl-40th-anniversary-holiday-celebration-45173
+aviarybrunch|National Aviary, North Side|Sunday, Dec. 13, 11 a.m. Book the brunch through the Aviary’s seasonal events page.|Seasonal food from Atria’s catering, then visit the bird habitats and try the brunch scavenger hunt.|https://www.aviary.org/national-aviary-events/seasonal-events-at-the-national-aviary/
+aviarycamp|National Aviary, North Side|Dec. 28 or 29 for ages 6–8. Dec. 30 for ages 9–12. Each is a separate 9 a.m.–3 p.m. session.|Learn how birds survive winter through science activities and animal encounters. This is a camper program.|https://www.aviary.org/national-aviary-events/seasonal-events-at-the-national-aviary/
+ohiotrains|Ohio Valley Lines, 1225 Merchant St., Ambridge|Noon–5 p.m. on the listed Saturdays and Sundays. Bring cash for admission or purchases.|See the HO and N scale model railroads. The N scale display is downstairs and lacks accessible access.|https://www.kidsburgh.org/ec/ohio-valley-lines-model-railroad-holiday-open-house/2026-12-20/
+rostraversanta|cfsbank Event Center, Belle Vernon|Saturday, Dec. 19, 11 a.m.–12:30 p.m. The venue recommends online preregistration.|Skate indoors and stop for a photo with Santa. The event rate includes skate rental.|https://www.cfsbankeventcenter.com/special-events
+uglyskate|cfsbank Event Center, Belle Vernon|Friday, Dec. 18, 7:30–9:50 p.m. The venue provides an online registration link.|Wear a holiday sweater for an evening on the indoor rink.|https://www.cfsbankeventcenter.com/special-events
+runsantapark|South Park, 2381 Corrigan Dr., South Park Township|Sunday, Dec. 13. The 5K starts at 9 a.m. and the Jolly Mile at 9:05 a.m. Check race registration for the kids’ start and deadlines.|Choose the shorter run for kids or do the family mile. This takes place in the morning, before the afternoon Santa skate.|https://runscore.runsignup.com/Race/Events/PA/SouthParkTownship/RunSantaRun5KSouthPark
+midlandnut|Lincoln Park Performing Arts Center, Midland|Fridays and Saturdays at 7:30 p.m. and Sundays at 2 p.m. Choose a performance through Lincoln Park.|A local staging of Clara’s Christmas Eve adventure set to Tchaikovsky’s score.|https://www.lincolnparkarts.org/events
+midlandstory|Lincoln Park Performing Arts Center, BlackBox Theater, Midland|The venue lists Dec. 10–13 and 17–20. Check the ticket calendar for exact performance times before choosing a date.|Follow Ralphie and his family through a stage adaptation of the classic Christmas comedy.|https://www.lincolnparkarts.org/events
+creche|U.S. Steel Tower plaza, Grant St., Downtown Pittsburgh|The diocese lists the display through Jan. 7. The planner shows dates through Jan. 3.|An outdoor nativity scene you can visit on a short downtown walk. The City-County Building’s gingerbread display is nearby.|https://diopitt.org/creche
+brickornament|Pennsylvania Trolley Museum, Washington|Thursday, Dec. 10, 10:30 a.m.–noon. Advance registration through the museum.|Build a holiday ornament during the museum’s Brick Club workshop. Museum admission is separate.|https://pa-trolley.org/event/brick-club-2-5/
+pennprops|Penn Hills Library, 1037 Stotler Rd., Meeting Rooms AB|Dec. 31, 11:15 a.m.–noon. Registration required for ages 6–11.|Make party props and join the library’s noon balloon drop. The separate storytime is for younger children.|https://pennhills.librarycalendar.com/events/day/2026/12/31
+wonderfulindiana|IRMC Park and Philadelphia Street, downtown Indiana, PA|Dec. 12 and 19 are the remaining festival Saturdays. Check the organizer’s schedule for activity hours.|See the decorated downtown, the big tree in IRMC Park and holiday storefront displays. Check the event program for the day’s activities.|https://www.visitindianacountypa.org/indiana-county-events/iawl/
+lawrencesanta|Lawrence Hall, Lawrenceville, Pittsburgh|Saturday, Dec. 19. Two separately ticketed seatings, 11 a.m.–1 p.m. and 2–4 p.m.|Lunch, professional photos with Santa, cookie decorating and ornament making. The organizer lists a Santa gift for each child.|https://www.eventbrite.com/e/lunch-with-santa-tickets-2004489780894
+</script>
+<script id="cost-catalog" type="text/plain">
+grinch|Paid|Seat prices vary by performance and seat; see the booking page.
+walk|Paid|$29 adults; $16 ages 6–13.
+trolley|Paid|$26 adults; $25 seniors and ages 3–17; $17.50 members.
+botanic|Paid|Published at $39.99 adults and $17.99 ages 3–12. Check your time slot for current rates. Prepaid on-site parking is optional.
+zoo|Paid|$40 member vehicle; $45 nonmember vehicle; $65 flex ticket.
+flock|Paid|$4 members and $5 nonmembers for the show, plus Aviary admission.
+windows|Free|Free storefront stroll and voting.
+sip|Free|Complimentary sips at participating shops; shopping is optional.
+mars|Free entry|Free to attend the public parade and tree lighting. Check activity or vendor charges.
+zelie|Free entry|Free to attend the community light-up. Check separately for any vendor purchases.
+aviary|Paid admission|Holiday activities are included with paid Aviary admission.
+polar|Paid|$12 per screening ticket.
+laser|Paid|$7 per show ticket.
+aviarybreak|Paid|$40 per person; $8 ages 2 and younger. Includes Aviary admission.
+choir|Free|Free lunchtime performances.
+mari|Registration required|Register once per family. Check the library listing for any fee.
+brite|Free entry|Free to attend the street celebration and tree lighting. Shopping is optional.
+miracle|Free entry|Free to watch the parade. Check pricing for individual activities and vendors.
+white|Paid|$30–$32 adults; $20–$22 children.
+dormlight|Free entry|Free to attend the public tree lighting.
+joy|Free|One free timed car ticket required. A new, unwrapped toy donation is requested.
+fairview|Free viewing|The township lists no charge for evening viewing after the kickoff.
+sewickley|Free entry|Free to attend the public light-up and fireworks. Check separate prices for food or activities.
+canonsburg|Free entry|Free to attend. Food and vendor purchases are extra.
+folly|Paid|Published tickets $15–$22.
+nut|Paid|Published tickets from $33.50, including fees. Price varies by performance and seat.
+parade|Free entry|Free to watch the parade. Vendor purchases are optional.
+uptown|Free entry|Free to browse. Food and vendor purchases are optional.
+bethel|Free|Free admission. Vendor purchases are optional.
+southfest|Free entry|Free to attend. Food and vendor purchases are optional.
+brunch|Paid|$40 members; $45 nonmembers; $10 under 24 months. Includes zoo admission.
+caring|Free|Free reservation required.
+bright|Free|Free to attend, including Santa photos. Vendor purchases are optional.
+rooms|Free|Free open house. Food and gifts are available for purchase.
+northskate|Free activities · paid skating|Activities are free. Open skate requires a separate ticket; check price and skate rentals.
+chanukah|Free|Free community celebration.
+menorah|Free|Free community event. Winter clothing donations are voluntary.
+snow|Paid admission|Workshop included with paid Kamin Science Center admission.
+yuletide|Paid|Published tickets $25.
+bells|Paid|$15 adults; $10 children and students.
+chorale|Paid|$25 admission.
+muppet|Paid|$12 per screening ticket.
+claytonnight|Paid|$15 adults; $10 ages 3–17.
+pops|Paid|Standard performances from $35. Dec. 20 sensory-friendly performance $15.
+carol|Paid|Published tickets from $30.
+pancake|Price unlisted|The published calendar gives the breakfast hours but does not list pricing.
+cookie|Free|Cookies at participating stops and the shuttle are free. Optional vendor purchases.
+frozen|Paid|$12 per screening ticket.
+boyce|Free|Free with registration.
+round|Free|Free with registration.
+southskate|Free activities · paid skating|Activities are free. Open skate requires a separate ticket; check price and skate rentals.
+schenley|Paid|$6 adults; $5 seniors and veterans; $3 ages 17 and under. Skate rental $3.
+gingerlab|Paid admission|Workshop included with paid Kamin Science Center admission.
+fab|Paid|$15 workshop reservation.
+lyrical|Paid|Published tickets from $22.
+elf|Paid|$12 per screening ticket.
+northlaser|Paid|$30 per vehicle; one ticket per vehicle.
+glass|Paid|$35–$55 per person depending on the project.
+market|Free entry|Free to browse. Food and vendor purchases are optional.
+santa|Suggested donation|Suggested $10 donation for the printed photo benefiting the food bank.
+kidsplay|Free|Free activities and selfie garden.
+ginger|Free|Free public display. Confirm lobby access on your chosen day.
+glow|Free|Free light display. Concessions are optional.
+ppg|Paid|$9–$12 adults ages 13–49; $8–$11 children 12 and under, seniors 50+, and military with ID. Rentals $4–$6.
+phipps|Paid|$22.95–$28.95 adults; $13.95–$15.95 ages 2–18. Members and children under 2 are free. Everyone needs a reservation.
+kenny|Paid|Visit Pittsburgh lists online tickets from $19.99. Check Kennywood’s checkout for the price on your date.
+clinton|Paid|$10 cash per vehicle.
+enchanted|Paid|Published prices $25 adults; $20 ages 3–10; free under 3; $5 parking. Check the date-specific ticket page.
+overly|Paid|$25 per family carload of up to eight for the drive-through and village.
+oglebay|Suggested donation|Oglebay’s festival package page lists a suggested $30 donation per vehicle. Check the drive-through page for current terms.
+golf|Paid|$15 for one course or $20 for both courses. Ages 2 and younger are free with a paid adult.
+lebotrain|Free|Free admission.
+model|Donation|Published admission donation $12 adults; $6 children under 12.
+history|Paid admission|Published museum admission $20 adults, $18 seniors, and free for ages 17 and under. Children still need an admission ticket.
+clayton|Paid|Historic house tour ticket required. Check live rates by tour.
+trees|Paid admission|Tree display included with paid museum admission.
+regtrolley|Paid|$20 adults; $19 seniors 62+; $15 ages 3–17. Under 3 and members free.
+zoodec|Price unlisted|Check the zoo’s event listing for admission terms and any special offers on Dec. 27.
+taylor|Paid|See the official ticket page for current seat prices.
+zoonoon|Paid admission|Activities included with regular zoo admission.
+disco|Free|Free daytime event.
+pennnoon|Free|Free with registration.
+ymca|Free|Free for members and nonmembers. Register by Dec. 30.
+first|Free outdoors|Free outdoor celebration and some free indoor programs. Some indoor shows are separately ticketed.
+carnegietrains|Free|Free drop-in admission.
+bakeryholly|Free|Free to attend.
+santacruise|Paid|Published all-in fares: $36.66 adult, $26.19 child, $5.24 infant. Check the booking page for age bands and availability.
+washparade|Free|Free for spectators.
+dragonholiday|Paid option|Ropes course $30. The listing gives no separate price for the Santa and craft activities.
+americangirl|Registration required|No fee is listed on the library’s registration page.
+aviarybrunch|Paid|$55 per person, $35 ages 3–12, free ages 2 and under.
+aviarycamp|Paid|$59 per camper for members, $69 per camper for nonmembers.
+ohiotrains|Donation|Cash only. Published donation amounts vary by listing, so check before visiting.
+rostraversanta|Paid|$17 per person including skates, as listed by the rink.
+uglyskate|Paid|Check the rink’s registration page for the session and rental rates.
+runsantapark|Paid|Published race fees at the Dec. 9 check: $40 for the 5K, $35 for the mile, $15 for the kids’ race. Fees may apply.
+midlandnut|Paid|Check the venue’s ticket page for seat prices.
+midlandstory|Paid|Check the venue’s ticket page for seat prices.
+creche|Free|Free outdoor viewing.
+brickornament|Paid|$10 per child for the workshop. Museum admission is separate.
+pennprops|Free|Free with library registration.
+wonderfulindiana|Free entry|Free to stroll downtown. Individual activities and purchases can cost extra.
+lawrencesanta|Paid|Check the organizer’s checkout for prices and remaining seats.
+</script>
+<script>
+const costs=new Map(document.getElementById("cost-catalog").textContent.trim().split("\n").map(row=>{
+ const [id,label,price]=row.split("|");
+ return [id,{label,price}];
+}));
+const expanded=new Map(document.getElementById('expanded-catalog').textContent.trim().split('\n').map(row=>{
+ const [id,venue,admission,experience,source]=row.split('|');
+ return [id,{venue,admission,experience,source}];
+}));
+const dateSpecificHours={
+ grinch:{'11/24':'7:30 p.m.','11/25':'7:30 p.m.','11/27':'3 and 7:30 p.m.','11/28':'11 a.m., 3 and 7:30 p.m.','11/29':'1 and 6:30 p.m.'},
+ nut:{'12/4':'7 p.m. public performance; 11 a.m. student matinee','12/5':'2 and 7 p.m.','12/6':'Noon and 4:30 p.m. (sensory-friendly)','12/10':'7 p.m.','12/11':'7 p.m.','12/12':'2 and 7 p.m.','12/13':'Noon and 4:30 p.m.','12/18':'7 p.m.','12/19':'2 and 7 p.m.','12/20':'Noon and 4:30 p.m.','12/21':'7 p.m.','12/22':'7 p.m.','12/23':'7 p.m.','12/26':'2 and 7 p.m.','12/27':'Noon and 4:30 p.m.'},
+ brunch:{'12/5':'11 a.m.–12:30 p.m. (listed as sold out)','12/6':'11 a.m.–12:30 p.m. (listed as sold out)','12/12':'Breakfast 9:30–11 a.m. or lunch noon–1:30 p.m.','12/13':'Breakfast 9:30–11 a.m. or lunch noon–1:30 p.m.','12/19':'Breakfast 9:30–11 a.m. or lunch noon–1:30 p.m.','12/20':'Breakfast 9:30–11 a.m. or lunch noon–1:30 p.m.'},
+ santa:{'11/27':'11 a.m.–8 p.m.','12/21':'3–8 p.m.','12/22':'3–8 p.m.','12/23':'3–8 p.m.','12/24':'11 a.m.–3 p.m.'}
+};
+function hoursOn(id,day){
+ const short=Number(day.slice(5,7))+'/'+Number(day.slice(8));
+ const special=dateSpecificHours[id]?.[short];
+ if(special||id!=='santa')return special;
+ return {0:'11 a.m.–6 p.m.',4:'3–8 p.m.',5:'3–8 p.m.',6:'11 a.m.–8 p.m.'}[date(day).getUTCDay()];
+}
+const start='2026-11-24', end='2027-01-03';
+const key=d=>d.toISOString().slice(0,10), date=s=>new Date(s+'T12:00:00Z');
+const label=(s,options={weekday:'short',month:'short',day:'numeric'})=>date(s).toLocaleDateString('en-US',{...options,timeZone:'UTC'});
+const days=[];
+for(const d=date(start);key(d)<=end;d.setUTCDate(d.getUTCDate()+1)) days.push(key(d));
+const md=s=>{const [m,d]=s.split('/').map(Number);return [m===1?2027:2026,String(m).padStart(2,'0'),String(d).padStart(2,'0')].join('-')};
+const events=document.querySelector('#catalog').textContent.trim().split('\n').map(line=>{
+ const [id,schedule,name,area,type,setting,detail,url]=line.split('|');
+ const [ranges,excluded='']=schedule.split('!');
+ const dateKeys=days.filter(day=>!excluded.split(',').map(md).includes(day)&&ranges.split(',').some(rule=>{
+  const [range,weekdays]=rule.split('@');const [first,last=first]=range.split('..');
+  return day>=md(first)&&day<=md(last)&&(!weekdays||weekdays.includes(date(day).getUTCDay()));
+ }));
+ const tentative=/^(walk|botanic|flock|polar|laser|choir|white|folly|nut|yuletide|pops|carol|fab|santa|kidsplay|ppg|clinton|enchanted|overly|golf|history|clayton|trees|model|midlandstory)$/.test(id);
+ return {id,name,area,type,setting,detail,url,dateKeys,tentative};
+});
+const suggestions={
+ '11/28':['aviary','botanic','Start with the birds and Santa, or make the light garden your evening outing.'],
+ '11/29':['trolley','polar','Try the antique trolley in the morning. The movie is an indoor alternative.'],
+ '12/5':['parade','uptown','Parade at 10 a.m.; head to Washington Road when the market opens at noon.'],
+ '12/6':['rooms','chanukah','Try the free open house in Oakland or stay close for latkes and entertainment at 4:30 p.m.'],
+ '12/12':['pancake','cookie','Start with pancakes close to home. Make the cookie tour an afternoon option.'],
+ '12/13':['southskate','frozen','South Park for skating and crafts; Frozen if the weather turns.'],
+ '12/19':['lebotrain','trolley','Free model trains close to home, or book the last Santa Trolley weekend.'],
+ '12/20':['brunch','pops','Pick zoo brunch or the sensory-friendly Holiday Pops performance.'],
+ '12/21':['northlaser','glow','Stay warm in the car at North Park, or take a free walk through Arts Landing.'],
+ '12/22':['gingerlab','market','Make cardboard gingerbread houses, or browse the market before it closes for the season.'],
+ '12/23':['phipps','northlaser','Reserve Phipps in advance or catch the final North Park laser show.'],
+ '12/24':['market','fairview','Keep Christmas Eve easy: a daytime market visit or local lights after dark.'],
+ '12/25':['glow','oglebay','Two published holiday options if you want to get out after dinner.'],
+ '12/26':['regtrolley','kenny','Choose an afternoon trolley ride or an evening of rides and lights.'],
+ '12/27':['zoodec','nut','Zoo programming for all three kids, or the final ballet day for the older kids.'],
+ '12/28':['phipps','fairview','Try the garden railroad indoors, or drive to South Fayette after dinner.'],
+ '12/29':['kenny','glow','Pick rides at Kennywood or a free early-evening walk Downtown.'],
+ '12/30':['zoo','enchanted','Drive-through lights for an easy bedtime, or the final scheduled Enchanted Lights evening.'],
+ '12/31':['ymca','zoonoon','Balloon drop close to home, or the aquarium ball drop. Check First Night separately for evening plans.'],
+ '1/1':['glow','oglebay','A nearby walk or a scenic holiday drive. Both are listed for New Year’s Day.'],
+ '1/2':['botanic','clinton','Two final-night light options west of town. Verify times before leaving.'],
+ '1/3':['kenny','phipps','Catch Kennywood’s last holiday night or finish the break with the Phipps garden railroad.']
+};
+const weeks=[
+ ['Nov. 24–29',[['11/28','aviary'],['11/29','trolley']]],
+ ['Nov. 30–Dec. 6',[['12/3','brite'],['12/5','uptown']]],
+ ['Dec. 7–13',[['12/9','carnegietrains'],['12/12','pancake'],['12/12','bakeryholly'],['12/13','southskate']]],
+ ['Dec. 14–20',[['12/17','dragonholiday'],['12/19','lebotrain'],['12/20','brunch'],['12/20','santacruise']]],
+ ['Dec. 21–27',[['12/22','gingerlab'],['12/25','glow'],['12/26','regtrolley'],['12/27','ohiotrains']]],
+ ['Dec. 28–Jan. 3',[['12/30','zoo'],['12/31','ymca'],['1/3','kenny']]]
+];
+const el=id=>document.getElementById(id), byId=Object.fromEntries(events.map(e=>[e.id,e]));
+const storageKey='pgh-holidays';
+const saved=new Set();
+try{
+ const stored=JSON.parse(localStorage.getItem(storageKey)||'[]');
+ if(Array.isArray(stored)){
+  for(const id of stored)if(typeof id==='string'&&Object.hasOwn(byId,id))saved.add(id);
+ }
+}catch{}
+function saveStars(){
+ try{
+  localStorage.setItem(storageKey,JSON.stringify([...saved]));
+  return true;
+ }catch{
+  el('status').textContent='This browser blocked local storage. Stars are available until you close or reload the page.';
+  return false;
+ }
+}
+const sharedParams=new URLSearchParams(location.hash.slice(1));
+if(sharedParams.has('saved')){
+ for(const id of sharedParams.get('saved').split(',')){
+  if(Object.hasOwn(byId,id))saved.add(id);
+ }
+ if(saveStars()){
+  sharedParams.delete('saved');
+  const cleanUrl=new URL(location.href);
+  cleanUrl.hash=sharedParams.toString();
+  history.replaceState(history.state,'',cleanUrl);
+ }
+}
+const todayParts = new Intl.DateTimeFormat('en-US', {
+ timeZone: 'America/New_York',
+ year: 'numeric', month: '2-digit', day: '2-digit'
+}).formatToParts(new Date());
+const today = todayParts.filter(({type})=>type!=='literal');
+const todayDate = Object.fromEntries(today.map(({type,value})=>[type,value]));
+const todayKey = [todayDate.year,todayDate.month,todayDate.day].join('-');
+let view='calendar', selected=todayKey<start?start:todayKey>end?end:todayKey;
+let month=selected.slice(0,7);
+for(const [id,keyName,title] of [['area','area','All locations'],['type','type','All event types'],['setting','setting','All settings']]){
+ el(id).add(new Option(title,''));
+ const values=[...new Set(events.map(e=>e[keyName]))].sort();
+ if(id==='setting')el(id).add(new Option('Outdoor & drive-through','outdoors'));
+ for(const value of values)el(id).add(new Option(value,value));
+}
+const filters=['search','area','type','setting','starred'];
+const recommendedDates=new Map();
+function addRecommendation(day,id){
+ if(!recommendedDates.has(id))recommendedDates.set(id,new Set());
+ recommendedDates.get(id).add(md(day));
+}
+for(const [day,[first,second]] of Object.entries(suggestions)){
+ addRecommendation(day,first);
+ addRecommendation(day,second);
+}
+for(const [,picks] of weeks) for(const [day,id] of picks) addRecommendation(day,id);
+const isRecommended=(id,day)=>day ? recommendedDates.get(id)?.has(day) : recommendedDates.has(id);
+const tags=(e,day)=>'<div class="tags"><span>'+e.area+'</span><span>'+e.type+'</span><span>'+e.setting+'</span>'+(isRecommended(e.id,day)?'<span class="recommended">Recommended</span>':'')+'</div>';
+const filter=()=>events.filter(e=>{
+ const q=el('search').value.toLowerCase().trim(), setting=el('setting').value;
+ return (!el('starred').checked||saved.has(e.id))&&(!q||[e.name,e.detail,e.area,e.type].join(' ').toLowerCase().includes(q))&&
+ (!el('area').value||e.area===el('area').value)&&(!el('type').value||e.type===el('type').value)&&
+ (!setting||setting===e.setting||(setting==='outdoors'&&['Mixed','Outdoor','Drive-through'].includes(e.setting)));
+});
+const costBadge=({label})=>'<span class="cost-badge'+(['Free','Free entry','Free viewing'].includes(label)?' cost-free':'')+'">'+label+'</span>';
+const card=(e,day)=>'<article class="card"><button class="star" data-save="'+e.id+'" aria-label="'+(saved.has(e.id)?'Remove ':'Save ')+e.name.replace(/"/g,'&quot;')+'" aria-pressed="'+saved.has(e.id)+'">'+(saved.has(e.id)?'★':'☆')+'</button><h3>'+e.name+'</h3>'+tags(e,day)+'<p>'+e.detail+'</p>'+(e.tentative&&day?'<p class="badge"><small>Check date and hours with the organizer.</small></p>':'')+'<div class="card-actions"><button data-details="'+e.id+'" data-date="'+(day||'')+'">Event details</button>'+costBadge(costs.get(e.id))+'</div></article>';
+function openDetails(id,day){
+ const e=byId[id], info=expanded.get(id), cost=costs.get(id);
+ const dates=day||e.dateKeys.length===1?label(day||e.dateKeys[0]):label(e.dateKeys[0])+' – '+label(e.dateKeys.at(-1));
+ const time=day?hoursOn(id,day):null;
+ const source=id==='trolley'&&day
+  ? 'https://pa-trolley.org/event/santa-trolley-2026/'+day+'/'
+  : info.source||e.url;
+ const mapQuery=id==='botanic'?'Settlers Cabin Park Wave Pool, 600 Ridge Road, Robinson PA'
+  : id==='oglebay'?'Oglebay Park Resort, Wheeling WV'
+  : info.venue.split('. Enter via')[0]+', Pennsylvania';
+ const mapUrl=new URL('https://www.google.com/maps/search/');
+ mapUrl.searchParams.set('api','1');
+ mapUrl.searchParams.set('query',mapQuery);
+ el('event-body').innerHTML='<h2 id="event-title">'+e.name+'</h2>'+tags(e,day)+
+  '<p class="event-dates">'+costBadge(cost)+' '+dates+(time?' · '+time:'')+'</p>'+
+  '<dl class="event-facts"><div><dt>Where</dt><dd>'+info.venue+'</dd></div>'+
+  '<div><dt>Cost</dt><dd>'+cost.price+'</dd></div>'+
+  '<div><dt>Hours & booking</dt><dd>'+info.admission+'</dd></div>'+
+  '<div><dt>What to expect</dt><dd>'+info.experience+'</dd></div></dl>'+
+  (e.tentative&&!time?'<p class="muted">Check the linked schedule for your date before leaving.</p>':'')+
+  '<div class="details-actions">'+
+  '<a id="event-website" target="_blank" rel="noopener noreferrer">Open event website ↗</a>'+
+  '<a id="event-map" target="_blank" rel="noopener noreferrer">Find on map ↗</a>'+
+  '<button type="button" id="copy-event-link">Copy website link</button></div>'+
+  '<p class="link-status" id="event-link-status" role="status"></p>'+
+  '<input type="url" class="event-url" id="event-url" aria-label="Event website address" readonly hidden>';
+ el('event-website').href=source;
+ el('event-map').href=mapUrl.href;
+ el('event-url').value=source;
+ el('copy-event-link').addEventListener('click',async()=>{
+  const input=el('event-url'), status=el('event-link-status');
+  try {
+   await navigator.clipboard.writeText(source);
+   status.textContent='Website link copied.';
+  } catch {
+   input.hidden=false;
+   input.focus();
+   input.select();
+   input.setSelectionRange(0,input.value.length);
+   status.textContent='Copy this address and paste it into Safari or your browser.';
+  }
+ });
+ el('event-details').showModal();
+}
+const pick=(d,id)=>'<button data-pick="'+md(d)+'" data-event="'+id+'">'+label(md(d),{month:'short',day:'numeric'})+' · '+byId[id].name+'</button>';
+function render(){
+ document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
+ el('filters').hidden=['plans','saved'].includes(view);
+ const all=filter(), on=d=>all.filter(e=>e.dateKeys.includes(d));
+ if(view==='plans'){
+  el('content').innerHTML='<h2>Weekly picks</h2><div class="grid">'+weeks.map(([name,picks])=>'<section class="week rec"><h3>'+name+'</h3>'+picks.map(([d,id])=>pick(d,id)).join('')+'</section>').join('')+'</div><h2>Weekend & break plans</h2><p class="muted">Two options for each weekend day and every day of Dec. 19–Jan. 3.</p><div class="grid">'+Object.entries(suggestions).map(([d,[a,b,note]])=>'<section class="rec"><h3>'+label(md(d))+'</h3><p>'+note+'</p>'+pick(d,a)+pick(d,b)+'</section>').join('')+'</div>';
+ }else if(view==='saved'){
+  const shortlist=events.filter(e=>saved.has(e.id));
+  el('content').innerHTML='<h2>Saved events</h2><p class="muted">Stars are saved in this browser. Use Share planner to send a snapshot of your picks.</p>'+(shortlist.length?shortlist.map(e=>card(e)).join(''):'<p>Tap the star on an event to save it here.</p>');
+ }else if(view==='list'){
+  el('content').innerHTML='<h2>All dates</h2><p class="muted">Scroll through the season. Some events run on select dates within their published window.</p><div class="agenda">'+(days.filter(d=>on(d).length).map(d=>'<section><h3>'+label(d)+'</h3>'+on(d).map(e=>card(e,d)).join('')+'</section>').join('')||'<p>No events match these filters.</p>')+'</div>';
+ }else{
+  const months=['2026-11','2026-12','2027-01'], idx=months.indexOf(month), first=month+'-01';
+  const cells=Array.from({length:date(first).getUTCDay()},()=>'<span></span>');
+  const monthDays=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5)),0)).getUTCDate();
+  for(let n=1;n<=monthDays;n++){
+   const d=month+'-'+String(n).padStart(2,'0'), count=on(d).length, suggested=Boolean(suggestions[(Number(d.slice(5,7)))+'/'+n]);
+   cells.push(d<start||d>end?'<span></span>':'<button class="day" data-day="'+d+'" aria-label="'+label(d)+', '+count+' listings'+(suggested?', suggested outings':'')+'" aria-pressed="'+(d===selected)+'"><span>'+n+'</span><small>'+count+' listed</small>'+(suggested?'<em>Suggestions</em>':'')+'</button>');
+  }
+  const short=Number(selected.slice(5,7))+'/'+Number(selected.slice(8)), rec=suggestions[short];
+  el('content').innerHTML='<div class="bar"><h2>'+label(first,{month:'long',year:'numeric'})+'</h2><div><button data-month="'+months[idx-1]+'" '+(idx===0?'disabled':'')+' aria-label="Previous month">←</button> <button data-month="'+months[idx+1]+'" '+(idx===2?'disabled':'')+' aria-label="Next month">→</button></div></div><div class="calendar">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(s=>'<span class="dow">'+s+'</span>').join('')+cells.join('')+'</div><div class="result"><h2>'+label(selected)+'</h2>'+(rec?'<section class="rec"><h3>Suggested outings</h3><p>'+rec[2]+'</p>'+pick(short,rec[0])+pick(short,rec[1])+'</section>':'')+(on(selected).map(e=>'<div id="event-'+e.id+'">'+card(e,selected)+'</div>').join('')||'<p>No events match these filters for this day.</p>')+'</div>';
+ }
+}
+for(const id of filters)el(id).addEventListener('input',render);
+function clearFilters(){for(const id of filters){if(id==='starred')el(id).checked=false;else el(id).value=''}}
+el('reset').addEventListener('click',()=>{clearFilters();render()});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {view:tab,save,day,month:next,pick:chosen,event}=b.dataset;
+ if(b.dataset.details){openDetails(b.dataset.details,b.dataset.date);return}
+ if(tab)view=tab;
+ else if(save){saved.has(save)?saved.delete(save):saved.add(save);saveStars()}
+ else if(day)selected=day;
+ else if(next){month=next;selected=days.find(d=>d.startsWith(month))}
+ else if(chosen){clearFilters();view='calendar';selected=chosen;month=chosen.slice(0,7)}
+ else return;
+ render();
+ if(event)document.getElementById('event-'+event)?.scrollIntoView({block:'center'});
+ if(save)document.querySelector('[data-save="'+save+'"]')?.focus({preventScroll:true});
+ if(day)document.querySelector('[data-day="'+day+'"]')?.focus({preventScroll:true});
+});
+el('share').addEventListener('click',async()=>{
+ if(location.protocol==='file:'){el('status').textContent='Send this HTML file as an attachment.';return}
+ const url=new URL(location.href);
+ url.hash=saved.size?new URLSearchParams({saved:[...saved].join(',')}).toString():'';
+ try{
+  if(navigator.share){await navigator.share({title:document.title,url:url.href});return}
+  await navigator.clipboard.writeText(url.href);el('status').textContent='Planner link copied.';
+ }catch(error){if(error.name!=='AbortError')window.prompt('Copy planner link',url.href)}
+});
+render();
+</script>
+</body></html>
