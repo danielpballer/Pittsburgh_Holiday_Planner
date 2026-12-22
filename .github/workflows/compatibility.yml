@@ -1,0 +1,24 @@
+name: Planner compatibility
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compatibility:
+    name: Protect saved events
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check published IDs, itinerary dates and storage keys
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'HEAD^' }}
+        run: python3 scripts/check_planner.py "$BASE" ce719b68bdf4f1c53532ec87f4c3e0ffc17b0d5d
+      - name: Test backup compatibility
+        run: node scripts/test_backup.cjs
