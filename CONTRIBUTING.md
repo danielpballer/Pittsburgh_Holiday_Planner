@@ -10,3 +10,7 @@ Open a pull request into main. Wait for **Protect saved events** to pass before 
 ## Moving a plan
 
 Open Saved → Backup & restore → Download backup. Keep the JSON file private. On the destination device choose the backup and review the counts. Merge keeps existing visit times and combines hidden lists. Replace overwrites all three lists after confirmation. No files are sent to a server. Weather and temporary filters are excluded.
+
+### Browser security policy
+
+After editing embedded JavaScript or CSS, run `python3 scripts/security.py --update` from the repository root. Review the updated hashes and commit index.html with your changes. Event-only edits to the edition JSON do not require new hashes. Run `python3 scripts/security.py` and `node scripts/test_backup.cjs` before publishing through a pull request. A stale hash can prevent the app from loading.

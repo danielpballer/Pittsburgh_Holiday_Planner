@@ -12,7 +12,7 @@ jobs:
     name: Protect saved events
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -22,3 +22,5 @@ jobs:
         run: python3 scripts/check_planner.py "$BASE" ce719b68bdf4f1c53532ec87f4c3e0ffc17b0d5d
       - name: Test backup compatibility
         run: node scripts/test_backup.cjs
+      - name: Verify content policy and safe URLs
+        run: python3 scripts/security.py
