@@ -10662,6 +10662,15 @@ dialog{padding:22px}
 #replaceWarning{color:var(--red)}
 .backupActions{display:flex;flex-wrap:wrap;gap:8px}
 .credit [data-backup]{background:none;border:none;text-decoration:underline;font-size:13px;padding:5px}
+#privacy{padding:0;width:min(590px,94vw);max-height:88dvh}
+#privacy[open]{display:flex;flex-direction:column}
+.policyHead{display:flex;align-items:center;justify-content:space-between;padding:14px 5%;border-bottom:1px solid var(--line)}
+.policyHead h2{font-size:24px;margin:0}
+.policyBody{padding:0 5% 14px;overflow:auto;overscroll-behavior:contain;font-size:16px;line-height:1.55}
+.policyBody h3{font-size:18px;margin:22px 0 6px}
+.policyBody p,.policyBody li{margin:10px 0}
+.policyBody ul{padding-left:20px}
+.policyBody a,#policyLink{color:var(--navy);text-decoration:underline;text-underline-offset:3px}
 .credit{width:min(1160px,91%);margin:0 auto;padding:20px 0 max(24px,env(safe-area-inset-bottom));border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:13px}
 .credit a,.credit strong{color:var(--navy);font-weight:600}
 .credit a{display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:none}
@@ -10756,7 +10765,30 @@ nav{gap:clamp(10px,1.7vw,26px)}
 </section>
 <p id="backupNote" role="status"></p><button id="closeBackup">Close</button>
 </dialog>
-<footer class="credit"><button data-backup>Backup &amp; restore</button> · v1.3.0 · Created by <a href="https://www.linkedin.com/in/danielpballer/" target="_blank" rel="noopener noreferrer" aria-label="Daniel Baller on LinkedIn (opens in a new tab)">Daniel Baller<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="24" height="24" rx="3"/><circle cx="5.6" cy="5.8" r="2" fill="white"/><path fill="white" d="M4 9h3.3v11H4zM10 9h3.2v1.5c.6-1 1.7-1.8 3.4-1.8 3.3 0 4 2.1 4 5V20h-3.4v-5.6c0-1.4-.2-2.7-1.8-2.7-1.7 0-2 1.3-2 2.7V20H10Z"/></svg></a></footer>
+<dialog id="privacy" aria-labelledby="policyTitle">
+ <div class="policyHead"><h2 id="policyTitle">Privacy policy</h2><button type="button" id="policyClose" autofocus>Close</button></div>
+ <div class="policyBody" tabindex="0" role="region" aria-label="Privacy policy text">
+ <p class="muted">Updated December 22, 2026</p>
+ <p>Daniel Baller built this planner for parents and caregivers. You can use it without an account. The planner has no ads, visitor counter, analytics scripts or tracking cookies.</p>
+ <h3>What stays in your browser</h3>
+ <p>Your browser stores your stars, hidden events, itinerary and a cached forecast in local storage. Anyone using the same browser profile can see your plans. The planner processes searches, ZIP codes and age filters on your device. It does not send those entries to a server or request your device’s GPS location.</p>
+ <h3>What you choose to share</h3>
+ <p><strong>Share planner</strong> puts your visible starred events in the link. Anyone with that link can see those picks and forward it. Opening it adds the picks to that browser’s saved events. The link excludes hidden events and your itinerary.</p>
+ <p>Backup files include all stars, hidden events and itinerary details. Calendar files include the visits you export. Keep these files private. Restoring a backup reads it locally.</p>
+ <h3>Services the planner uses</h3>
+ <p>These services receive technical information such as your IP address when your browser connects. Their own privacy policies apply.</p>
+ <ul>
+ <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub</a> hosts the public site and shared forecast. GitHub Pages logs IP addresses for security. If you open a copy hosted by <a href="https://openai.com/policies/privacy-policy/" target="_blank" rel="noopener noreferrer">OpenAI</a>, that service handles the page request.</li>
+ <li>When the shared forecast is stale or unavailable, your browser may request a forecast from <a href="https://open-meteo.com/en/terms" target="_blank" rel="noopener noreferrer">Open-Meteo</a> using fixed Pittsburgh coordinates.</li>
+ <li>Opening the map loads images from <a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>. Those requests reveal the area and zoom level you view.</li>
+ </ul>
+ <p>Following event, ticket or directions links takes you to other services. A directions link includes the event destination.</p>
+ <h3>Removing your data</h3>
+ <p>Unstar events, restore hidden items or remove individual visits in the planner. Local data can persist until you or your browser clear it. To erase it all, clear site data for this host in your browser settings. This can also erase data for other pages on the same host. Delete downloaded files and imported calendar entries separately.</p>
+ <p>For privacy questions, contact <a href="https://www.linkedin.com/in/danielpballer/" target="_blank" rel="noopener noreferrer">Daniel Baller on LinkedIn</a>.</p>
+ </div>
+</dialog>
+<footer class="credit"><button data-backup>Backup &amp; restore</button> · <a id="policyLink" href="#privacy" aria-haspopup="dialog">Privacy policy</a> · v1.3.1 · Created by <a href="https://www.linkedin.com/in/danielpballer/" target="_blank" rel="noopener noreferrer" aria-label="Daniel Baller on LinkedIn (opens in a new tab)">Daniel Baller<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="24" height="24" rx="3"/><circle cx="5.6" cy="5.8" r="2" fill="white"/><path fill="white" d="M4 9h3.3v11H4zM10 9h3.2v1.5c.6-1 1.7-1.8 3.4-1.8 3.3 0 4 2.1 4 5V20h-3.4v-5.6c0-1.4-.2-2.7-1.8-2.7-1.7 0-2 1.3-2 2.7V20H10Z"/></svg></a></footer>
 
 <script>
 /* @preserve
@@ -11329,6 +11361,21 @@ async function refreshWeather(force=false){
  finally{wxBusy=false;paintWeather()}
 }
 // Keep the backup format independent of application releases.
+function openPrivacy(){
+ const dialog=el('privacy');
+ if(!dialog.open)dialog.showModal();
+ dialog.querySelector('.policyBody').scrollTop=0;
+}
+el('policyLink').onclick=e=>{e.preventDefault();openPrivacy()};
+el('policyClose').onclick=()=>el('privacy').close();
+el('privacy').onclose=()=>{
+ if(location.hash==='#privacy')history.replaceState(history.state,'',location.pathname+location.search);
+};
+if(location.hash==='#privacy')openPrivacy();
+window.addEventListener('hashchange',()=>{
+ if(location.hash==='#privacy')openPrivacy();
+ else if(el('privacy').open)el('privacy').close();
+});
 const backupDialog=el('backup');
 const counts=x=>x.stars.length+' starred · '+x.hidden.length+' hidden · '+x.visits.length+(x.visits.length===1?' visit':' visits');
 const snapshot=()=>({format:'family-planner',version:1,edition:storageKey,created:new Date().toISOString(),
