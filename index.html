@@ -2,6 +2,7 @@
 <!-- REUSING THE PLANNER
 Edit the edition JSON below. No build or server needed. Give each edition a unique storageKey.
 Set city, title, start/end (inclusive), IANA zone, center [latitude,longitude], region and zips (postal code to point).
+Set weatherCache to your public shared forecast URL or omit it for direct weather requests.
 Set artwork to false for a plain header or replace the sky SVG. Use trusted, HTML-safe display text.
 Each event has a unique slug id, sorted ISO dateKeys, point, venue and booking info, cost and links.
 Optional age [min,max], ageByDay, suggestedMin, booking, continues (runs beyond season), hours and dateUrl.
@@ -15,6 +16,7 @@ Use ISO dates for suggestions [id,id,note] and weeks [label, [[date,id],...]]. B
   "end": "2027-01-03",
   "zone": "America/New_York",
   "storageKey": "pgh-holidays",
+  "weatherCache": "https://raw.githubusercontent.com/danielpballer/Pittsburgh_Holiday_Planner/weather-cache/weather.json",
   "center": [
     40.44,
     -80
@@ -10728,7 +10730,7 @@ nav{gap:clamp(10px,1.7vw,26px)}
 <label>Child’s age<select id="age"><option value="">Any age</option><option value="0">Under 1</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option></select></label>
 <label>Distance<select id="radius"><option value="">Any distance</option><option value="5">5 miles</option><option value="10">10 miles</option><option value="25">25 miles</option><option value="50">50 miles</option></select></label>
 <label>From ZIP code<input id="zip" maxlength="10" autocomplete="postal-code" placeholder="City center"></label></div>
-<p id="zipError" role="status"></p><p class="muted" id="distanceNote"></p><p class="muted">Suggested ages are estimates. Events without age information stay visible. Free entry may include optional purchases.</p><button id="clearMore">Clear price, age & distance</button></details><div id="content"><p>Loading calendar… If the calendar doesn’t appear, open this page in Safari or Chrome with JavaScript enabled.</p></div><dialog id="event-details" aria-labelledby="event-title"><div id="event-body"></div><form method="dialog"><button aria-label="Close details" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18L18 6"/></svg></button></form></dialog></main><footer class="credit">v1.1.0 · Created by <a href="https://www.linkedin.com/in/danielpballer/" target="_blank" rel="noopener noreferrer" aria-label="Daniel Baller on LinkedIn (opens in a new tab)">Daniel Baller<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="24" height="24" rx="3"/><circle cx="5.6" cy="5.8" r="2" fill="white"/><path fill="white" d="M4 9h3.3v11H4zM10 9h3.2v1.5c.6-1 1.7-1.8 3.4-1.8 3.3 0 4 2.1 4 5V20h-3.4v-5.6c0-1.4-.2-2.7-1.8-2.7-1.7 0-2 1.3-2 2.7V20H10Z"/></svg></a></footer>
+<p id="zipError" role="status"></p><p class="muted" id="distanceNote"></p><p class="muted">Suggested ages are estimates. Events without age information stay visible. Free entry may include optional purchases.</p><button id="clearMore">Clear price, age & distance</button></details><div id="content"><p>Loading calendar… If the calendar doesn’t appear, open this page in Safari or Chrome with JavaScript enabled.</p></div><dialog id="event-details" aria-labelledby="event-title"><div id="event-body"></div><form method="dialog"><button aria-label="Close details" autofocus><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M6 18L18 6"/></svg></button></form></dialog></main><footer class="credit">v1.2.0 · Created by <a href="https://www.linkedin.com/in/danielpballer/" target="_blank" rel="noopener noreferrer" aria-label="Daniel Baller on LinkedIn (opens in a new tab)">Daniel Baller<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="24" height="24" rx="3"/><circle cx="5.6" cy="5.8" r="2" fill="white"/><path fill="white" d="M4 9h3.3v11H4zM10 9h3.2v1.5c.6-1 1.7-1.8 3.4-1.8 3.3 0 4 2.1 4 5V20h-3.4v-5.6c0-1.4-.2-2.7-1.8-2.7-1.7 0-2 1.3-2 2.7V20H10Z"/></svg></a></footer>
 
 <script>
 /* @preserve
@@ -11124,7 +11126,7 @@ function showMap(all){
  };
 }
 
-// Weather v1.1.0. No visitor-specific data leaves the planner.
+// Weather v1.2.0. No visitor-specific data leaves the planner.
 const wxKey=storageKey+'-forecast-v1-'+edition.center.join(',')+'-'+edition.zone;
 const wxHour=3600000;
 let wxData=null,wxBusy=false,wxRetry=0,wxFailed=false;
@@ -11169,7 +11171,7 @@ function wxDaily(d){
  return i<0?null:wxData.days[i];
 }
 function wxStamp(){
- return (wxAge()>=3*wxHour?'Cached':'Updated')+' '+new Intl.DateTimeFormat('en-US',{timeZone:edition.zone,month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(wxData.at);
+ return (wxAge()>=wxLifetime?'Cached':wxData.source==='shared'?'Shared forecast updated':'Local forecast updated')+' '+new Intl.DateTimeFormat('en-US',{timeZone:edition.zone,month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(wxData.at);
 }
 function wxMessage(d){
  if(d<todayKey||date(d)-date(todayKey)>=16*86400000)return '';
@@ -11234,33 +11236,72 @@ function parseWeather(data){
   const c=a.weather_code[i],high=a.temperature_2m_max[i],low=a.temperature_2m_min[i],p=a.precipitation_probability_max[i],far=date(d)-date(todayKey)>=7*86400000;
   return {d,c,high,low,p,far,issue:far?'':weatherIssue(c,high,p)};
  }).filter(x=>[x.c,x.high,x.low].every(Number.isFinite));
- if(!days.length)throw Error('No forecast');
+ if(!days.some(v=>v.d===todayKey)||!b.time.some(t=>t.startsWith(todayKey+'T')))throw Error('No forecast');
  const hours=b.time.map((t,i)=>({t,c:b.weather_code[i],temp:b.temperature_2m[i],p:b.precipitation_probability[i]}));
  return {days,hours,at:Date.now()};
+}
+const wxLifetime=3*wxHour,wxPoll=15*60000;
+let nextSharedCheck=0;
+function currentWeather(w){
+ return !!w&&Number.isFinite(w.at)&&w.at<=Date.now()&&Date.now()-w.at<wxLifetime&&
+   Array.isArray(w.days)&&w.days.some(v=>v.d===todayKey)&&Array.isArray(w.hours)&&w.hours.length>0;
+}
+async function wxGet(url,ms){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),ms);
+ try{
+  const response=await fetch(url,{cache:'no-store',signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!response.ok)throw Error('Forecast request failed');
+  return await response.json();
+ }finally{clearTimeout(timer)}
+}
+function saveWeather(w){
+ wxData=w;wxFailed=false;wxRetry=0;
+ try{localStorage.setItem(wxKey,JSON.stringify(w))}catch{}
+}
+function readWeather(){
+ try{
+  const w=JSON.parse(localStorage.getItem(wxKey));
+  if(Array.isArray(w?.days)&&w.days.length&&Array.isArray(w.hours)&&w.at<=Date.now()&&w.at>(wxData?.at||0))wxData=w;
+ }catch{}
 }
 async function refreshWeather(force=false){
  if(document.hidden||wxBusy)return;
  const nowDay=localDay();
- if(nowDay!==todayKey){todayKey=nowDay;wxRetry=0}
+ if(nowDay!==todayKey){todayKey=nowDay;wxRetry=0;nextSharedCheck=0}
  if(todayKey>end||date(start)-date(todayKey)>=16*86400000)return;
+ readWeather();
+ if(!force&&(Date.now()<wxRetry||(currentWeather(wxData)&&(wxData.source==='shared'||Date.now()<nextSharedCheck)))){
+  paintWeather();return;
+ }
+ wxBusy=true;
  try{
-  const copy=JSON.parse(localStorage.getItem(wxKey));
-  if(copy?.days?.length&&Array.isArray(copy.hours)&&copy.at<=Date.now()&&copy.at>(wxData?.at||0))wxData=copy;
- }catch{}
- if(!force&&(Date.now()<wxRetry||(wxAge()<3*wxHour&&wxData.days[0]?.d===todayKey))){paintWeather();return}
- wxBusy=true;paintWeather();
- const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),18000);
- try{
-  const url=new URL('https://api.open-meteo.com/v1/forecast');
-  url.search=new URLSearchParams({latitude:edition.center[0],longitude:edition.center[1],daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',hourly:'temperature_2m,precipitation_probability,weather_code',temperature_unit:'fahrenheit',timezone:edition.zone,forecast_days:16});
-  const res=await fetch(url,{signal:abort.signal,referrerPolicy:'no-referrer',credentials:'omit'});
-  if(!res.ok)throw Error('Weather unavailable');
-  wxData=parseWeather(await res.json());wxFailed=false;wxRetry=0;
-  try{localStorage.setItem(wxKey,JSON.stringify(wxData))}catch{}
- }catch{wxFailed=true;wxRetry=Date.now()+15*60000}
- finally{clearTimeout(timeout);wxBusy=false;paintWeather()}
+  paintWeather();
+  if(edition.weatherCache){
+   try{
+    const snapshot=await wxGet(edition.weatherCache,8000);
+    if(snapshot.zone!==edition.zone||JSON.stringify(snapshot.center)!==JSON.stringify(edition.center)||
+       !Number.isFinite(snapshot.at)||snapshot.at>Date.now()+60000||snapshot.at<Date.now()-12*wxHour)
+     throw Error('Cache mismatch');
+    const shared={...parseWeather(snapshot.data),at:Math.min(snapshot.at,Date.now()),source:'shared'};
+    if(currentWeather(shared)){saveWeather(shared);return}
+    if(!wxData||shared.at>wxData.at)wxData=shared;
+   }catch{/* Unavailable shared file: check for a local fallback first. */}
+  }
+  nextSharedCheck=Date.now()+wxPoll;
+  async function fallback(){
+   readWeather();
+   if(currentWeather(wxData)){wxFailed=false;wxRetry=0;return}
+   const url=new URL('https://api.open-meteo.com/v1/forecast');
+   url.search=new URLSearchParams({latitude:edition.center[0],longitude:edition.center[1],daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',hourly:'temperature_2m,precipitation_probability,weather_code',temperature_unit:'fahrenheit',timezone:edition.zone,forecast_days:16});
+   const direct={...parseWeather(await wxGet(url,18000)),source:'direct'};
+   if(!currentWeather(direct))throw Error('Incomplete forecast');
+   saveWeather(direct);
+  }
+  if(navigator.locks?.request)await navigator.locks.request(wxKey,fallback);
+  else await fallback();
+ }catch{wxFailed=true;wxRetry=Date.now()+wxPoll}
+ finally{wxBusy=false;paintWeather()}
 }
-
 function render(){renderView();paintWeather()}
 function renderView(){
  if(venueMap){venueMap.remove();venueMap=null}
@@ -11359,7 +11400,7 @@ el('share').addEventListener('click',async()=>{
 });
 render();
 refreshWeather();
-setInterval(()=>{if(Date.now()>=wxRetry&&(wxAge()>=3*wxHour||localDay()!==todayKey))refreshWeather()},60000);
+setInterval(()=>{if(Date.now()>=wxRetry&&(wxAge()>=wxLifetime||localDay()!==todayKey||(wxData?.source!=='shared'&&Date.now()>=nextSharedCheck)))refreshWeather()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshWeather()});
 window.addEventListener('online',()=>{if(wxFailed)refreshWeather(true)});
 document.addEventListener('click',e=>{if(e.target.closest('[data-retrywx]'))refreshWeather(true)});
