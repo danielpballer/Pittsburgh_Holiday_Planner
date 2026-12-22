@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Pittsburgh Holiday Planner 2026",
+  "short_name": "PGH Holidays",
+  "description": "Plan family outings around Pittsburgh through January 3, 2027.",
+  "lang": "en-US",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f8fa",
+  "theme_color": "#142e4c",
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png"}
+  ]
+}
