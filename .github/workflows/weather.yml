@@ -1,0 +1,77 @@
+name: Refresh shared weather
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/weather.yml', 'index.html']
+
+permissions:
+  contents: write
+concurrency:
+  group: weather-cache
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Refresh the forecast on the weather-cache branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import base64, datetime as dt, json, os, sys, time, urllib.request, urllib.parse, urllib.error
+          from zoneinfo import ZoneInfo
+
+          repo = os.environ['GITHUB_REPOSITORY']
+          endpoint = 'https://api.github.com/repos/' + repo + '/contents/'
+          def api(path, payload=None):
+              headers = {'Authorization': 'Bearer ' + os.environ['GH_TOKEN'], 'Accept': 'application/vnd.github+json'}
+              request = urllib.request.Request(endpoint + path, headers=headers)
+              if payload is not None:
+                  request.method = 'PUT'
+                  request.data = json.dumps(payload).encode()
+                  request.add_header('Content-Type','application/json')
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+          def contents(data):
+              return base64.b64decode(data['content']).decode()
+
+          html = contents(api('index.html?ref=main'))
+          edition = json.loads(html.split('id="edition">',1)[1].split('</script>',1)[0])
+          zone = edition['zone']
+          today = dt.datetime.now(ZoneInfo(zone)).date()
+          if not dt.date.fromisoformat(edition['start']) - dt.timedelta(days=15) <= today <= dt.date.fromisoformat(edition['end']):
+              print('Outside season, skipping weather request.')
+              sys.exit(0)
+          branch = 'weather-cache'
+          payload = {'branch': branch, 'message': 'Update shared forecast'}
+          try:
+              old = api('weather.json?ref=' + branch)
+              payload['sha'] = old['sha']
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+          lat, lon = edition['center']
+          params = dict(latitude=lat, longitude=lon, timezone=zone, forecast_days=16,
+                        temperature_unit='fahrenheit', hourly='temperature_2m,precipitation_probability,weather_code',
+                        daily='weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max')
+          url = 'https://api.open-meteo.com/v1/forecast?' + urllib.parse.urlencode(params)
+          with urllib.request.urlopen(url, timeout=45) as response:
+              data = json.load(response)
+          for group in ('daily','hourly'):
+              series = data[group]
+              if not series['time'] or not series['time'][0].startswith(today.isoformat()):
+                  raise ValueError('Wrong date in ' + group)
+              for field in params[group].split(','):
+                  if len(series[field]) != len(series['time']) or not any(isinstance(x,(int,float)) for x in series[field]):
+                      raise ValueError('Incomplete forecast: ' + field)
+          snapshot = dict(at=int(time.time()*1000), center=edition['center'], zone=zone, data=data)
+          payload['content'] = base64.b64encode(json.dumps(snapshot, separators=(',',':'), allow_nan=False).encode()).decode()
+          result = api('weather.json', payload)
+          print('Published shared forecast', result['commit']['sha'])
+          PY
